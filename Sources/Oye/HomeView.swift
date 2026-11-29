@@ -46,10 +46,18 @@ struct HomeView: View {
                     .font(Theme.font(13))
                     .foregroundStyle(Theme.muted)
             }
-            Button("Quit Oye") { NSApp.terminate(nil) }
-                .buttonStyle(.plain)
-                .font(Theme.font(13))
-                .foregroundStyle(Theme.muted)
+            HStack(spacing: 16) {
+                Button("Quit Oye") { NSApp.terminate(nil) }
+                    .buttonStyle(.plain)
+                if let check = store.checkForUpdates {
+                    Button("Check for updates") { check() }
+                        .buttonStyle(.plain)
+                }
+                Spacer()
+                if !Updates.version.isEmpty { Text("Oye " + Updates.version) }
+            }
+            .font(Theme.font(13))
+            .foregroundStyle(Theme.muted)
         }
         }
     }

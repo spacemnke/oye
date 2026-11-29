@@ -37,7 +37,7 @@ jobs:
 
   mac:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -79,13 +79,69 @@ jobs:
             if [ -f /tmp/sample.txt ]; then echo "---- sample"; head -120 /tmp/sample.txt; fi
           } >> /tmp/mac.log 2>&1
 
+      # The Developer ID certificate (a base64 .p12 in the repository's secrets) goes into a
+      # throwaway keychain for this run. Without it, the build is signed ad hoc as before.
+      - name: Signing identity
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          if [ -z "$DEVELOPER_ID_P12" ]; then
+            echo "::warning::No DEVELOPER_ID_P12 secret, so this build isn't signed with Developer ID or notarized."
+            echo "signing: ad hoc (no DEVELOPER_ID_P12 secret)" >> /tmp/mac.log
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$KEYCHAIN" -P "$DEVELOPER_ID_P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::The .p12 has no Developer ID Application certificate."
+            exit 1
+          fi
+          echo "Signing as $IDENTITY"
+          echo "signing: Developer ID" >> /tmp/mac.log
+          echo "DEVELOPER_ID=$IDENTITY" >> "$GITHUB_ENV"
+
       # Every push packages the app, so there's always a current build to install.
       - name: Package Oye.app
         env:
+          # Every build is numbered, so Oye's updater can tell which is newer.
           OYE_BUILD: ${{ github.run_number }}
+          # Notarization, with the same Apple ID, team and app-specific password as Talkie.
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           set -o pipefail
+          # The app carries the public half of the update key; the secret is the only copy of the key.
+          if [ -n "$SPARKLE_PRIVATE_KEY" ]; then
+            SPARKLE_PUBLIC_KEY="$(node scripts/appcast.mjs --public-key)"
+            export SPARKLE_PUBLIC_KEY
+          fi
+          unset SPARKLE_PRIVATE_KEY
           scripts/bundle.sh release 2>&1 | tee -a /tmp/mac.log
+
+      # The update feed Oye checks: this build, signed with the key in the repository's secrets.
+      - name: Update feed
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "::warning::No SPARKLE_PRIVATE_KEY secret, so no update feed: Oye can't update itself to this build."
+            echo "updates: no feed (no SPARKLE_PRIVATE_KEY secret)" >> /tmp/mac.log
+            exit 0
+          fi
+          node scripts/appcast.mjs build/Oye.zip "$GITHUB_RUN_NUMBER" "0.1.$GITHUB_RUN_NUMBER" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/Oye.zip" build/appcast.xml | tee -a /tmp/mac.log
 
       # The live check: two copies of the packaged app, as two new people, invite each other and send
       # everything both ways through the real server. It leaves two test accounts behind, so it only
@@ -123,9 +179,30 @@ jobs:
         with:
           name: Oye
           path: |
+            build/Oye.dmg
             build/Oye.zip
-            build/Oye-Installer.pkg
           retention-days: 14
+
+      # Keep one always-current download: Releases → "Oye (latest build)" → Oye.dmg
+      - name: Publish latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          # The disk image for people, and the zip and feed for Oye's updater.
+          assets=(build/Oye.dmg build/Oye.zip)
+          if [ -f build/appcast.xml ]; then assets+=(build/appcast.xml); fi
+          if [ -f build/notarized ]; then
+            notes="Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Signed with Developer ID and notarized by Apple."
+          else
+            notes="Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Not notarized yet: the first time, open System Settings → Privacy & Security and click Open Anyway."
+          fi
+          gh release create latest "${assets[@]}" \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Oye (latest build)" \
+            --notes "$notes"
+          echo "published: $(ls build/Oye.dmg build/Oye.zip build/appcast.xml build/notarized 2>/dev/null | tr '\n' ' ')" >> /tmp/mac.log
 
       # The installer also goes to its own branch, so it can be fetched without signing in to GitHub.
       - name: Share the installer

@@ -13,6 +13,7 @@
 // Supabase key is the public one the app already ships with.
 //
 // Bindings: FILES (R2 bucket), SUPABASE_URL, SUPABASE_KEY, INSTALLER (where the app downloads from),
+// NOTARIZED ("1" once builds are signed and notarized, which drops the Open Anyway advice),
 // SITE_SOURCE (where the website's files are read from), SITE_PASSWORD (a secret: who may see it).
 // The bucket deletes everything under p/ and s/ after three days; this also refuses anything older.
 
@@ -407,10 +408,12 @@ function pitch(env, mac, invite, plain = false) {
   return `${intro}
     <ol>
       <li><a class="button light" href="${esc(env.INSTALLER)}">Get Oye for Mac</a></li>
-      <li>Open Oye from your menu bar and tell it your name.</li>
+      <li>Open the download, drag Oye into Applications, then open Oye and tell it your name.</li>
       ${add}
     </ol>
-    <p class="muted small">Oye is in early testing and needs macOS 14 or later. macOS will block the installer the first time: open System Settings, Privacy &amp; Security, and choose Open Anyway.</p>`;
+    <p class="muted small">Oye is in early testing and needs macOS 14 or later.${
+      env.NOTARIZED === "1" ? "" : " macOS will block Oye the first time you open it: open System Settings, Privacy &amp; Security, and choose Open Anyway."
+    }</p>`;
 }
 
 // MARK: Pages

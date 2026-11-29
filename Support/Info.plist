@@ -32,6 +32,12 @@
 	<string>Oye uses the microphone only while you record a voice note or video, or hold to talk.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Oye uses the camera only while you record a video message.</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/spacemnke/oye/releases/download/latest/appcast.xml</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = Store()
     private var faces: FaceBar?
     private var live: LiveCheck?
+    private let updates = Updates()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Oye lives in the menu bar; no Dock icon.
@@ -36,6 +37,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             check.run()
             return
         }
+        // Updates, for real use only: not in demo mode, and not for the live check's two copies.
+        if !Store.isDemo {
+            updates.start()
+            if Updates.canUpdate { store.checkForUpdates = { [weak self] in self?.updates.checkForUpdates() } }
+        }
+
         // First run: nobody knows your name yet, so open the Oye panel to ask.
         if store.myName.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.faces?.showHome() }

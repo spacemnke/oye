@@ -47,6 +47,8 @@ final class Store: ObservableObject {
     var startingCapture = false
     var stoppingCapture = false
     var localFiles: [UUID: URL] = [:]
+    /// Asks for updates now. Nil in a build that can't update itself.
+    var checkForUpdates: (() -> Void)?
     /// Files on their way up, for the progress lines.
     @Published var transfers: [Transfer] = []
     /// The links you last made for sending to anyone.
