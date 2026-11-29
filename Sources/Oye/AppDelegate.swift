@@ -43,8 +43,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if Updates.canUpdate { store.checkForUpdates = { [weak self] in self?.updates.checkForUpdates() } }
         }
 
-        // First run: nobody knows your name yet, so open the Oye panel to ask.
-        if store.myName.isEmpty {
+        store.afterSignIn = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.faces?.showHome() }
+        }
+        // First run: nobody is signed in, or nobody knows your name yet, so open the Oye panel.
+        if store.needsSignIn || store.myName.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.faces?.showHome() }
         }
     }
@@ -93,6 +96,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Shots.saveStrip(FaceStrip(people: split.shown, open: nil, more: split.more.count), store: self.store,
                             to: dir.appendingPathComponent("faces-more.png"))
             Shots.save(MoreView(store: self.store, people: split.more, open: { _ in }), to: dir.appendingPathComponent("more.png"))
+            note("drawing the sign-in step")
+            self.store.needsSignIn = true
+            Shots.save(HomeView(store: self.store), to: dir.appendingPathComponent("signin.png"))
+            self.store.needsSignIn = false
             note("drawing home")
             Shots.save(HomeView(store: self.store), to: dir.appendingPathComponent("home.png"))
             note("done")
@@ -102,6 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Someone opened an invite link (oye://join/CODE).
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
+            // Apple's sign-in handing back isn't an invite.
+            if url.host == "signed-in" { continue }
             guard let code = Invite.code(in: url.absoluteString) else { continue }
             store.join(code)
             faces?.showHome()

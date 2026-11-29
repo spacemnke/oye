@@ -79,6 +79,15 @@ jobs:
             if [ -f /tmp/sample.txt ]; then echo "---- sample"; head -120 /tmp/sample.txt; fi
           } >> /tmp/mac.log 2>&1
 
+      # Which ways of signing in the server allows right now (public settings, no secrets).
+      - name: Sign-in settings
+        continue-on-error: true
+        run: |
+          KEY=$(sed -n 's/.*static let anonKey = "\(.*\)"/\1/p' Sources/Oye/Backend.swift)
+          curl -s "https://xakscsouugwlyefaieyl.supabase.co/auth/v1/settings" -H "apikey: $KEY" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); e=d.get('external',{}); print('sign-in settings: apple', e.get('apple'), '| anonymous', e.get('anonymous_users'))" \
+            | tee -a /tmp/mac.log
+
       # The Developer ID certificate (a base64 .p12 in the repository's secrets) goes into a
       # throwaway keychain for this run. Without it, the build is signed ad hoc as before.
       - name: Signing identity

@@ -21,7 +21,9 @@ struct HomeView: View {
                     .font(Theme.font(13))
                     .foregroundStyle(Theme.muted)
             }
-            if store.myName.isEmpty {
+            if store.needsSignIn {
+                signIn
+            } else if store.myName.isEmpty {
                 welcome
             } else {
                 people
@@ -53,6 +55,10 @@ struct HomeView: View {
                     Button("Check for updates") { check() }
                         .buttonStyle(.plain)
                 }
+                if !store.needsSignIn, !Store.isDemo, !Store.testAccounts {
+                    Button("Sign out") { store.signOut() }
+                        .buttonStyle(.plain)
+                }
                 Spacer()
                 if !Updates.version.isEmpty { Text("Oye " + Updates.version) }
             }
@@ -67,6 +73,36 @@ struct HomeView: View {
         case .connecting: return "Connecting"
         case .online: return store.me?.name ?? "Online"
         case .offline(let why): return why
+        }
+    }
+
+    /// First run: who you are is your Apple Account.
+    private var signIn: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sign in to get started")
+                .font(Theme.font(16, .semibold))
+                .foregroundStyle(Theme.ink)
+            Text("Oye uses your Apple Account, so there's no password to make up and your people come with you to any Mac.")
+                .font(Theme.font(14))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                store.signInWithApple()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "apple.logo")
+                        .font(.system(size: 16, weight: .medium))
+                    Text(store.signingIn ? "Waiting for Apple" : "Sign in with Apple")
+                        .font(Theme.font(14, .semibold))
+                }
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 18)
+                .frame(height: 44)
+                .background(Capsule().fill(Theme.ink))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(store.signingIn)
         }
     }
 

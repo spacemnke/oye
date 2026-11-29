@@ -47,6 +47,12 @@ final class Store: ObservableObject {
     var startingCapture = false
     var stoppingCapture = false
     var localFiles: [UUID: URL] = [:]
+    /// Nobody is signed in on this Mac yet (or only a test account from an earlier build).
+    @Published var needsSignIn = false
+    /// Apple's sign-in window is open.
+    @Published private(set) var signingIn = false
+    /// Brings Oye's panel back once you're signed in.
+    var afterSignIn: (() -> Void)?
     /// Asks for updates now. Nil in a build that can't update itself.
     var checkForUpdates: (() -> Void)?
     /// Files on their way up, for the progress lines.
@@ -130,13 +136,92 @@ final class Store: ObservableObject {
             loadDemo()
             return
         }
-        guard !myName.isEmpty else {
-            status = .offline("Tell Oye your name to get started")
+        retry?.cancel()
+        // Known at once, from what's saved on this Mac, so the panel can open on the right step.
+        let user = client.auth.currentUser
+        needsSignIn = !Self.testAccounts && (user == nil || user?.isAnonymous == true)
+        guard !needsSignIn else {
+            status = .offline("Sign in to get started")
             return
         }
-        retry?.cancel()
-        status = .connecting
-        Task { await connect() }
+        Task {
+            // The same Apple Account on a new Mac: Oye already knows what people call you.
+            if myName.isEmpty, let user { await recallName(user) }
+            guard !myName.isEmpty else {
+                status = .offline("Tell Oye your name to get started")
+                return
+            }
+            status = .connecting
+            await connect()
+        }
+    }
+
+    // MARK: Signing in
+
+    /// The live check's two copies sign in as throwaway people; everyone else uses Apple.
+    static let testAccounts = ProcessInfo.processInfo.environment["OYE_LIVE"] != nil
+    /// Where Apple's sign-in window hands back to Oye.
+    private static let signedInLink = URL(string: "oye://signed-in")!
+
+    /// Opens Apple's sign-in window. It's the web one: Apple keeps the built-in sheet for Mac App
+    /// Store apps. Your Apple Account is who you are in Oye, so your people follow you to any Mac.
+    func signInWithApple() {
+        guard !signingIn, !Self.isDemo else { return }
+        signingIn = true
+        notice = nil
+        Task {
+            defer { signingIn = false }
+            do {
+                // A test account from an earlier build on this Mac is left behind.
+                if client.auth.currentSession != nil {
+                    await teardown()
+                    try? await client.auth.signOut(scope: .local)
+                }
+                NSApp.activate(ignoringOtherApps: true)
+                // Asking for the name lets Oye suggest what people should call you.
+                _ = try await client.auth.signInWithOAuth(provider: .apple, redirectTo: Self.signedInLink, scopes: "name email")
+                start()
+                afterSignIn?()
+            } catch {
+                // Closing the window isn't a problem to report.
+                if String(describing: error).lowercased().contains("cancel") { return }
+                notice = "Sign-in didn't work. " + Self.describe(error)
+            }
+        }
+    }
+
+    /// Signs out on this Mac. Your people and messages are still there when you sign back in.
+    func signOut() {
+        guard !Self.isDemo, !Self.testAccounts else { return }
+        Task {
+            await signOff(timeout: 2)
+            retry?.cancel()
+            await teardown()
+            try? await client.auth.signOut(scope: .local)
+            me = nil
+            people = []
+            conversations = Conversations()
+            inviteCode = nil
+            links = []
+            for key in [Self.nameKey, Self.inviteKey, Self.inviteDateKey] { Prefs.store.removeObject(forKey: key) }
+            needsSignIn = true
+            status = .offline("Sign in to get started")
+        }
+    }
+
+    /// What people already call you: from Oye if you've used it before, else from Apple.
+    private func recallName(_ user: User) async {
+        var name: String?
+        if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+           let known = rows.first?.name, known != "Someone" {
+            name = known
+        }
+        if name == nil {
+            name = user.userMetadata["full_name"]?.stringValue ?? user.userMetadata["name"]?.stringValue
+        }
+        let clean = String((name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
+        if !clean.isEmpty { Prefs.store.set(clean, forKey: Self.nameKey) }
+        objectWillChange.send()
     }
 
     /// First run, or a new name later.
@@ -150,7 +235,7 @@ final class Store: ObservableObject {
     private func connect() async {
         await teardown()
         do {
-            if (try? await client.auth.session) == nil {
+            if Self.testAccounts, (try? await client.auth.session) == nil {
                 _ = try await client.auth.signInAnonymously()
             }
             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
