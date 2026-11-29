@@ -179,7 +179,11 @@ final class Store: ObservableObject {
                 }
                 NSApp.activate(ignoringOtherApps: true)
                 // Asking for the name lets Oye suggest what people should call you.
-                _ = try await client.auth.signInWithOAuth(provider: .apple, redirectTo: Self.signedInLink, scopes: "name email")
+                // A private window: macOS only asks "Oye wants to use ... to sign in" when the window
+                // shares Safari's cookies, and that prompt names the server's raw address.
+                _ = try await client.auth.signInWithOAuth(provider: .apple, redirectTo: Self.signedInLink, scopes: "name email") { session in
+                    session.prefersEphemeralWebBrowserSession = true
+                }
                 start()
                 afterSignIn?()
             } catch {
