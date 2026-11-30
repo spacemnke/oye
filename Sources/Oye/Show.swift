@@ -22,7 +22,7 @@ extension Store {
         talkIdle?.cancel()
         Task {
             do {
-                let voice = await AVCaptureDevice.requestAccess(for: .audio)
+                let voice = await Recorder.allowed(.audio)
                 try await openLine(to: id)
                 guard capture.recording == .screen, showingTo == id else { return }
                 try await line.startShowing(frames: recorder.screenFrames, withVoice: voice)

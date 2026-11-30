@@ -86,6 +86,29 @@ final class TalkLine {
         return await work.value
     }
 
+    /// Puts the microphone on the line muted, ahead of a press, so the press only has to unmute.
+    func readyMicrophone() async {
+        let before = micWork
+        let work = Task { [weak self] () -> Bool in
+            _ = await before?.value
+            guard let self, let room = self.room, self.microphone == nil else { return true }
+            do {
+                let track = await LocalAudioTrack.createTrack()
+                // Muted before it goes anywhere, where the library allows; straight after, where not.
+                try? await track.mute()
+                let publication = try await room.localParticipant.publish(audioTrack: track)
+                if !publication.isMuted { try await publication.mute() }
+                self.microphone = publication
+                return true
+            } catch {
+                FileHandle.standardError.write(Data("Oye: readying the microphone: \(error)\n".utf8))
+                return false
+            }
+        }
+        micWork = work
+        _ = await work.value
+    }
+
     /// Takes the microphone off the line altogether, so macOS stops showing it as in use.
     func dropMicrophone() async {
         let before = micWork
@@ -252,15 +275,22 @@ extension Store {
         }
     }
 
-    /// The pointer has reached hold to talk: wake the microphone now, so the press itself has
-    /// nothing to wait for. Nothing is sent. macOS shows the microphone as in use from here until a
-    /// few seconds after you move on or let go.
+    /// The pointer has reached hold to talk: put the microphone on the line now, muted, so the
+    /// press itself only has to unmute it. Nothing is heard until you press. macOS shows the
+    /// microphone as in use from here until a few seconds after you move on or let go.
     func readyMicrophone() {
-        guard !Self.isDemo, !micReady, talkingTo == nil, showingTo == nil, capture.isIdle,
+        guard !Self.isDemo, !micReady, talkingTo == nil, showingTo == nil, showFrom == nil, capture.isIdle,
               AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return }
         micReady = true
-        Task { try? await AudioManager.shared.setRecordingAlwaysPreparedMode(true) }
-        restMicrophoneSoon()
+        Task {
+            await warming?.value
+            guard talkingTo == nil, line.isConnected else {
+                micReady = false
+                return
+            }
+            await line.readyMicrophone()
+            restMicrophoneSoon()
+        }
     }
 
     /// Speaking again straight away is instant; left alone for a few seconds, the microphone is
@@ -270,11 +300,8 @@ extension Store {
         micIdle = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 8_000_000_000)
             guard let self, !Task.isCancelled, self.talkingTo == nil, self.showingTo == nil else { return }
+            self.micReady = false
             await self.line.dropMicrophone()
-            if self.micReady {
-                self.micReady = false
-                try? await AudioManager.shared.setRecordingAlwaysPreparedMode(false)
-            }
         }
     }
 
@@ -294,18 +321,14 @@ extension Store {
         watchForRelease()
         Task {
             do {
-                switch AVCaptureDevice.authorizationStatus(for: .audio) {
-                case .authorized: break
-                case .notDetermined:
-                    guard await AVCaptureDevice.requestAccess(for: .audio) else { throw Recorder.Problem.microphoneOff }
-                default: throw Recorder.Problem.microphoneOff
-                }
+                guard await Recorder.allowed(.audio) else { throw Recorder.Problem.microphoneOff }
                 // A line being made ready is waited for, not opened twice.
                 await warming?.value
                 if !(line.isConnected && linePartner == id) { try await openLine(to: id) }
                 // You may have let go while it connected.
                 guard talkingTo == id else {
                     hangUpSoon()
+                    restMicrophoneSoon()
                     return
                 }
                 let live = await line.setTalking(true)

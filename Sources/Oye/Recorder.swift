@@ -50,20 +50,40 @@ final class Recorder: NSObject, ObservableObject {
             .appendingPathExtension(kind.fileExtension)
     }
 
+    /// Whether Oye may use the microphone or camera, asking the once it has to. Already decided,
+    /// it answers at once without going to macOS; asking is done the plain way, with one answer taken.
+    static func allowed(_ type: AVMediaType) async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: type) {
+        case .authorized: return true
+        case .notDetermined:
+            return await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                let answered = Once()
+                AVCaptureDevice.requestAccess(for: type) { ok in
+                    if answered.first() { done.resume(returning: ok) }
+                }
+            }
+        default: return false
+        }
+    }
+
     func start(_ kind: Capture.Kind) async throws {
         let url = Self.newFile(kind)
         switch kind {
         case .voice:
-            guard await AVCaptureDevice.requestAccess(for: .audio) else { throw Problem.microphoneOff }
+            guard AVCaptureDevice.default(for: .audio) != nil else { throw Problem.noMicrophone }
+            guard await Self.allowed(.audio) else { throw Problem.microphoneOff }
             try startVoice(to: url)
         case .video:
-            guard await AVCaptureDevice.requestAccess(for: .video) else { throw Problem.cameraOff }
-            guard await AVCaptureDevice.requestAccess(for: .audio) else { throw Problem.microphoneOff }
+            // No camera at all is said first: there's nothing to ask permission for.
+            guard AVCaptureDevice.default(for: .video) != nil else { throw Problem.noCamera }
+            guard AVCaptureDevice.default(for: .audio) != nil else { throw Problem.noMicrophone }
+            guard await Self.allowed(.video) else { throw Problem.cameraOff }
+            guard await Self.allowed(.audio) else { throw Problem.microphoneOff }
             try await startCamera(to: url)
         case .screen:
             guard #available(macOS 15.0, *) else { throw Problem.needsNewerMac }
             // The microphone goes with it, so you can talk over what you're showing.
-            guard await AVCaptureDevice.requestAccess(for: .audio) else { throw Problem.microphoneOff }
+            guard await Self.allowed(.audio) else { throw Problem.microphoneOff }
             try await startScreen(to: url)
         }
         file = url

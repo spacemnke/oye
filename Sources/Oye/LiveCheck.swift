@@ -199,8 +199,8 @@ final class LiveCheck {
             expect("No microphone is on while it waits", !store.line.isTalking && !store.talkLive, "the microphone is on")
             // The pointer reaching the button wakes the microphone; a moment later comes the press.
             store.readyMicrophone()
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            expect("Waking the microphone sends nothing", !store.line.isTalking, "it's on the line already")
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            expect("Readying the microphone lets nothing be heard", !store.line.isTalking, "it's open on the line already")
             began = Date()
             store.startTalking(to: ben.id)
             if await check("Ana presses hold to talk and is live", within: 30, alone: true, { store.talkLive && store.line.isTalking }) {
