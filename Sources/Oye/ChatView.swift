@@ -70,12 +70,11 @@ struct ChatView: View {
                             .foregroundStyle(Theme.muted)
                     }
                 }
+                Spacer(minLength: 0)
                 if showingThem {
-                    Spacer(minLength: 0)
                     LivePill()
                 } else if mine, case .review(let kind, let seconds) = store.capture.phase {
                     // What you're about to send, and how long it is.
-                    Spacer(minLength: 0)
                     HStack(spacing: 8) {
                         Icon(kind: kind == .voice ? .mic : kind == .screen ? .screen : .camera)
                         Text(kind == .voice ? "Voice" : kind == .screen ? "Screen" : "Video").font(Theme.font(15, .semibold))
@@ -87,8 +86,8 @@ struct ChatView: View {
                 Text("No longer in your menu bar")
                     .font(Theme.font(14))
                     .foregroundStyle(Theme.muted)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
     }
 

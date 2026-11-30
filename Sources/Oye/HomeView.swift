@@ -290,11 +290,14 @@ struct HomeView: View {
                     if store.friendIsOpen { store.closeTestFriend() } else { store.openTestFriend() }
                 }
             }
-            Rectangle()
-                .fill(Theme.ink.opacity(0.10))
-                .frame(height: 1)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
+            // A hairline between what Oye does and leaving it, when there's anything above.
+            if store.checkForUpdates != nil || !Updates.version.isEmpty || (signedIn && !store.myName.isEmpty) {
+                Rectangle()
+                    .fill(Theme.ink.opacity(0.10))
+                    .frame(height: 1)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+            }
             if signedIn {
                 MenuRow(title: "Sign out", detail: "") { store.signOut() }
             }
