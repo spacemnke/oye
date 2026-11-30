@@ -74,8 +74,31 @@ final class TalkLine {
 
     /// Hold to talk: the microphone goes live only while this is on.
     func setTalking(_ on: Bool) {
+        guard room != nil else { return }
+        Task { await setMicrophone(on) }
+    }
+
+    /// Your microphone is on the line and open.
+    var isTalking: Bool { microphone.map { !$0.isMuted } ?? false }
+
+    /// Your microphone on this line, once it has been used.
+    private var microphone: LocalTrackPublication?
+
+    /// Turns your microphone on or off on the line. Done with the plain publish, mute and unmute
+    /// calls: LiveKit's one-line "setMicrophone" goes through Objective-C, and awaiting it brings
+    /// the app down when built with this Swift (it crashed the live check on the first try).
+    private func setMicrophone(_ on: Bool) async {
         guard let room else { return }
-        Task { _ = try? await room.localParticipant.setMicrophone(enabled: on) }
+        do {
+            if let microphone {
+                if on { try await microphone.unmute() } else { try await microphone.mute() }
+            } else if on {
+                let track = await LocalAudioTrack.createTrack()
+                microphone = try await room.localParticipant.publish(audioTrack: track)
+            }
+        } catch {
+            FileHandle.standardError.write(Data("Oye: microphone on the line: \(error)\n".utf8))
+        }
     }
 
     // MARK: Showing a screen
@@ -124,7 +147,7 @@ final class TalkLine {
             showFrames = nil
             throw error
         }
-        if withVoice { _ = try? await room.localParticipant.setMicrophone(enabled: true) }
+        if withVoice { await setMicrophone(true) }
     }
 
     /// Your screen is on the line right now.
@@ -138,6 +161,7 @@ final class TalkLine {
         showFrames = nil
         guard let room else { return }
         await room.localParticipant.unpublishAll()
+        microphone = nil
     }
 
     func leave() async {
@@ -146,6 +170,9 @@ final class TalkLine {
         self.room = nil
         delegate = nil
         roomName = nil
+        microphone = nil
+        showFrames?.send(to: nil)
+        showFrames = nil
         await room.disconnect()
     }
 }

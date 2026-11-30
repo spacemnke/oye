@@ -161,6 +161,9 @@ final class LiveCheck {
             fail("Ana opens the voice line to Ben", String(describing: error).prefix(300).description)
         }
         await check("Ana's Mac sees Ben on the line", within: 40, { store.line.isConnected && store.line.others == 1 })
+        // Her microphone actually going on the line, as when the button is held.
+        store.line.setTalking(true)
+        await check("Ana's microphone goes live on the line", within: 20, alone: true, { store.line.isTalking })
         _ = await waitMark("ben-on-line", 45)
         mark("ana-hung-up")
         await store.line.leave()
