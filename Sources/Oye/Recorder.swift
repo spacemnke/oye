@@ -272,7 +272,15 @@ private final class ScreenRecording: NSObject, SCRecordingOutputDelegate, SCStre
         let output = SCRecordingOutput(configuration: file, delegate: self)
         try stream.addRecordingOutput(output)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-        try await stream.startCapture()
+        // ScreenCaptureKit has been seen to answer twice; Swift's own bridging then falls over on the
+        // second answer. So the first answer is taken here and any other ignored.
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            let answered = Once()
+            stream.startCapture { error in
+                guard answered.first() else { return }
+                if let error { done.resume(throwing: error) } else { done.resume() }
+            }
+        }
         self.stream = stream
         self.output = output
     }
@@ -288,7 +296,13 @@ private final class ScreenRecording: NSObject, SCRecordingOutputDelegate, SCStre
         guard let stream else { return }
         self.stream = nil
         // Stopping the capture finishes the file.
-        try? await stream.stopCapture()
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            let answered = Once()
+            stream.stopCapture { _ in
+                guard answered.first() else { return }
+                done.resume()
+            }
+        }
         output = nil
     }
 }
