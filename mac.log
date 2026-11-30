@@ -1,0 +1,2511 @@
+Xcode 16.4
+Build version 16F6
+swift-driver version: 1.120.5 Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+Target: arm64-apple-macosx15.0
+[0/1] Planning build
+Building for debugging...
+[0/7] Write sources
+[2/7] Copying Demo
+[3/8] Copying Fonts
+[4/8] Write swift-version--79AA4F9932D1E87A.txt
+[6/15] Compiling OyeCore Lineup.swift
+[7/15] Compiling OyeCore Message.swift
+[8/15] Compiling OyeCore Person.swift
+[9/15] Emitting module OyeCore
+[10/15] Compiling OyeCore Capture.swift
+[11/15] Compiling OyeCore Files.swift
+[12/15] Compiling OyeCore Invite.swift
+[13/17] Compiling OyeCore SVGPath.swift
+[14/17] Compiling OyeCore Stamp.swift
+[15/34] Emitting module Oye
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+[16/42] Compiling Oye Show.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[17/42] Compiling Oye SignInWindow.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[18/42] Compiling Oye Store.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[19/42] Compiling Oye Talk.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[20/42] Compiling Oye TestFriend.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[21/42] Compiling Oye Theme.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[22/42] Compiling Oye Transfers.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[23/42] Compiling Oye Updates.swift
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[24/42] Compiling Oye Media.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[25/42] Compiling Oye MoreView.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[26/42] Compiling Oye Names.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[27/42] Compiling Oye OyeApp.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[28/42] Compiling Oye PanelShell.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[29/42] Compiling Oye Recorder.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[30/42] Compiling Oye Resources.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[31/42] Compiling Oye Shots.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+[32/42] Compiling Oye AppDelegate.swift
+[33/42] Compiling Oye Avatar.swift
+[34/42] Compiling Oye Backend.swift
+[35/42] Compiling Oye ChatView.swift
+[36/42] Compiling Oye FaceBar.swift
+[37/42] Compiling Oye HomeView.swift
+[38/42] Compiling Oye Icons.swift
+[39/42] Compiling Oye LiveCheck.swift
+[39/42] Write Objects.LinkFileList
+[40/42] Linking Oye
+[41/42] Applying Oye
+Build complete! (41.44s)
+[0/1] Planning build
+Building for debugging...
+[0/6] Write sources
+[1/6] Write swift-version--79AA4F9932D1E87A.txt
+[3/9] Compiling OyeCoreTests OyeCoreTests.swift
+[4/9] Emitting module OyeCoreTests
+[4/9] Write Objects.LinkFileList
+[5/8] Linking OyePackageTests
+[6/8] Linking Oye
+[7/8] Applying Oye
+Build complete! (6.77s)
+Test Suite 'All tests' started at 2026-11-30 13:53:30.278.
+Test Suite 'OyePackageTests.xctest' started at 2026-11-30 13:53:30.279.
+Test Suite 'CaptureTests' started at 2026-11-30 13:53:30.279.
+Test Case '-[OyeCoreTests.CaptureTests testAFileIsCutIntoEqualPartsWithTheRestLast]' started.
+Test Case '-[OyeCoreTests.CaptureTests testAFileIsCutIntoEqualPartsWithTheRestLast]' passed (0.002 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testAnOpenPanelAlwaysKeepsItsFace]' started.
+Test Case '-[OyeCoreTests.CaptureTests testAnOpenPanelAlwaysKeepsItsFace]' passed (0.001 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testASlipOfTheFingerIsThrownAway]' started.
+Test Case '-[OyeCoreTests.CaptureTests testASlipOfTheFingerIsThrownAway]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testBigSizesAndPercentRead]' started.
+Test Case '-[OyeCoreTests.CaptureTests testBigSizesAndPercentRead]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testBothPeopleGetTheSameTalkRoom]' started.
+Test Case '-[OyeCoreTests.CaptureTests testBothPeopleGetTheSameTalkRoom]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testEveryoneIsShownWhenTheyFit]' started.
+Test Case '-[OyeCoreTests.CaptureTests testEveryoneIsShownWhenTheyFit]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testFilesExpireAfterThreeDaysAndTextsNever]' started.
+Test Case '-[OyeCoreTests.CaptureTests testFilesExpireAfterThreeDaysAndTextsNever]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testLabels]' started.
+Test Case '-[OyeCoreTests.CaptureTests testLabels]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testOnlyOneRecordingAtATime]' started.
+Test Case '-[OyeCoreTests.CaptureTests testOnlyOneRecordingAtATime]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testRecordThenReviewThenClear]' started.
+Test Case '-[OyeCoreTests.CaptureTests testRecordThenReviewThenClear]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testStoppingWhenNotRecordingDoesNothing]' started.
+Test Case '-[OyeCoreTests.CaptureTests testStoppingWhenNotRecordingDoesNothing]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testStopsItselfAtTheLimit]' started.
+Test Case '-[OyeCoreTests.CaptureTests testStopsItselfAtTheLimit]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testStoragePathPutsBothPeopleInTheFolders]' started.
+Test Case '-[OyeCoreTests.CaptureTests testStoragePathPutsBothPeopleInTheFolders]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testUnreadThenHereThenRecentGetThePlaces]' started.
+Test Case '-[OyeCoreTests.CaptureTests testUnreadThenHereThenRecentGetThePlaces]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testWhatEachKindBecomes]' started.
+Test Case '-[OyeCoreTests.CaptureTests testWhatEachKindBecomes]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.CaptureTests testWithNothingToGoOnTheFirstPeopleAreShown]' started.
+Test Case '-[OyeCoreTests.CaptureTests testWithNothingToGoOnTheFirstPeopleAreShown]' passed (0.000 seconds).
+Test Suite 'CaptureTests' passed at 2026-11-30 13:53:30.284.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'OyeCoreTests' started at 2026-11-30 13:53:30.284.
+Test Case '-[OyeCoreTests.OyeCoreTests testAPersonKeepsTheirColour]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testAPersonKeepsTheirColour]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testFindsACodeHoweverItArrives]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testFindsACodeHoweverItArrives]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testForgettingSomeoneDropsTheirThread]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testForgettingSomeoneDropsTheirThread]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testHereUntilTheyGoQuiet]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testHereUntilTheyGoQuiet]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testInitials]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testInitials]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testLink]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testLink]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testReadsPostgresTimestamps]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testReadsPostgresTimestamps]' passed (0.008 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testTheSameMessageTwiceIsOneMessage]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testTheSameMessageTwiceIsOneMessage]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testThreadsAreKeptByTheOtherPersonOldestFirst]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testThreadsAreKeptByTheOtherPersonOldestFirst]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.OyeCoreTests testUnreadCountsOnlyWhatTheySentYou]' started.
+Test Case '-[OyeCoreTests.OyeCoreTests testUnreadCountsOnlyWhatTheySentYou]' passed (0.000 seconds).
+Test Suite 'OyeCoreTests' passed at 2026-11-30 13:53:30.294.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'SVGPathTests' started at 2026-11-30 13:53:30.294.
+Test Case '-[OyeCoreTests.SVGPathTests testLinesRelativeAndAbsolute]' started.
+Test Case '-[OyeCoreTests.SVGPathTests testLinesRelativeAndAbsolute]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.SVGPathTests testNumbersRunTogetherWithoutSpaces]' started.
+Test Case '-[OyeCoreTests.SVGPathTests testNumbersRunTogetherWithoutSpaces]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.SVGPathTests testSeveralStrokesInOnePath]' started.
+Test Case '-[OyeCoreTests.SVGPathTests testSeveralStrokesInOnePath]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.SVGPathTests testSweepPicksTheOtherSide]' started.
+Test Case '-[OyeCoreTests.SVGPathTests testSweepPicksTheOtherSide]' passed (0.000 seconds).
+Test Case '-[OyeCoreTests.SVGPathTests testTheMicsCupHangsBelow]' started.
+Test Case '-[OyeCoreTests.SVGPathTests testTheMicsCupHangsBelow]' passed (0.000 seconds).
+Test Suite 'SVGPathTests' passed at 2026-11-30 13:53:30.295.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'OyePackageTests.xctest' passed at 2026-11-30 13:53:30.295.
+	 Executed 31 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
+Test Suite 'All tests' passed at 2026-11-30 13:53:30.295.
+	 Executed 31 tests, with 0 failures (0 unexpected) in 0.015 (0.017) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.
+---- app output
+shots: opening the panel
+shots: panel open
+shots: drawing faces
+shots: drawing chat
+shots: drawing voice
+shots: drawing video
+shots: drawing screen
+shots: drawing the crowd
+shots: drawing the sign-in step
+shots: drawing the walkie-talkie and the invite
+shots: drawing your photo and the tray
+shots: drawing home
+shots: done
+---- shots
+total 4568
+drwxr-xr-x  19 runner  wheel     608 Nov 30 13:53 .
+drwxrwxrwt   7 root    wheel     224 Nov 30 13:53 ..
+-rw-r--r--   1 runner  wheel  155486 Nov 30 13:53 chat.png
+-rw-r--r--   1 runner  wheel   94938 Nov 30 13:53 faces-more.png
+-rw-r--r--   1 runner  wheel   88977 Nov 30 13:53 faces.png
+-rw-r--r--   1 runner  wheel  199054 Nov 30 13:53 home.png
+-rw-r--r--   1 runner  wheel  232586 Nov 30 13:53 invite.png
+-rw-r--r--   1 runner  wheel   94962 Nov 30 13:53 more.png
+-rw-r--r--   1 runner  wheel  115471 Nov 30 13:53 photo.png
+-rw-r--r--   1 runner  wheel  170446 Nov 30 13:53 recording-video.png
+-rw-r--r--   1 runner  wheel  153435 Nov 30 13:53 recording-voice.png
+-rw-r--r--   1 runner  wheel  180617 Nov 30 13:53 review-screen.png
+-rw-r--r--   1 runner  wheel  179930 Nov 30 13:53 review-video.png
+-rw-r--r--   1 runner  wheel  173252 Nov 30 13:53 review-voice.png
+-rw-r--r--@  1 runner  wheel  140637 Nov 30 13:53 screen.png
+-rw-r--r--   1 runner  wheel   76248 Nov 30 13:53 signin.png
+-rw-r--r--   1 runner  wheel   50473 Nov 30 13:53 talking.png
+-rw-r--r--   1 runner  wheel  107614 Nov 30 13:53 tray-anyone.png
+-rw-r--r--   1 runner  wheel   88258 Nov 30 13:53 tray.png
+sign-in settings: apple True | anonymous True
+signing: Developer ID
+[0/1] Planning build
+Building for production...
+[0/6] Write sources
+[1/6] Copying Demo
+[3/7] Copying Fonts
+[4/7] Write swift-version--79AA4F9932D1E87A.txt
+[6/9] Compiling OyeCore Capture.swift
+[7/9] Compiling LiveKit Agent.swift
+[8/10] Compiling Oye AppDelegate.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[8/10] Write Objects.LinkFileList
+[9/10] Linking Oye
+Build complete! (99.70s)
+[0/1] Planning build
+Building for production...
+[0/6] Write sources
+[2/6] Copying Demo
+[3/7] Copying Fonts
+[4/7] Write swift-version--79AA4F9932D1E87A.txt
+[6/8] Compiling OyeCore Capture.swift
+[7/9] Compiling Oye AppDelegate.swift
+/Users/runner/work/oye/oye/Sources/Oye/Media.swift:187:14: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+185 |             .select()
+186 |             .single()
+187 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+188 |         conversations.add(row.message, me: me.id)
+189 |         // What you just sent is already on this Mac. A recording lives in a temporary file, so it's
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:192:17: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+190 |         await withCheckedContinuation { (ready: CheckedContinuation<Void, Never>) in
+191 |             DispatchQueue.global(qos: .userInitiated).async {
+192 |                 session.startRunning()
+    |                 `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+193 |                 ready.resume()
+194 |             }
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:3:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  1 | import AppKit
+  2 | import SwiftUI
+  3 | import AVFoundation
+    | `- warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+  4 | import ScreenCaptureKit
+  5 | import OyeCore
+
+/Users/runner/work/oye/oye/Sources/Oye/Recorder.swift:221:59: warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+219 |         guard let session = camera else { return }
+220 |         camera = nil
+221 |         DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
+    |                                                           `- warning: capture of 'session' with non-sendable type 'AVCaptureSession' in a '@Sendable' closure
+222 |     }
+223 | 
+
+/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureSession.h:165:12: note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 163 |  */
+ 164 | API_AVAILABLE(macos(10.7), ios(4.0), macCatalyst(14.0), tvos(17.0), visionos(1.0)) API_UNAVAILABLE(watchos)
+ 165 | @interface AVCaptureSession : NSObject
+     |            `- note: class 'AVCaptureSession' does not conform to the 'Sendable' protocol
+ 166 | {
+ 167 | @private
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:270:107: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+268 |     private func recallName(_ user: User) async {
+269 |         var name: String?
+270 |         if let rows: [PersonRow] = try? await client.from("oye_people").select().eq("id", value: user.id).execute().value,
+    |                                                                                                           `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]?>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+271 |            let known = rows.first?.name, known != "Someone" {
+272 |             name = known
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:296:110: warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+294 |                 _ = try await client.auth.signInAnonymously()
+295 |             }
+296 |             let row: PersonRow = try await client.rpc("oye_ensure_person", params: ["display_name": myName]).execute().value
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Store.PersonRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+297 |             me = row.person
+298 |             if inviteCode == nil { inviteCode = savedInvite(goodFor: 0.5) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:357:99: warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+355 |         guard let me else { return }
+356 |         // Row-level security returns you and the people you're linked to.
+357 |         let rows: [PersonRow] = try await client.from("oye_people").select("id, name, last_seen").execute().value
+    |                                                                                                   `- warning: non-sendable result type 'PostgrestResponse<[Store.PersonRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+358 |         let known = Set(people.map(\.id))
+359 |         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:369:14: warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+367 |             .order("created_at", ascending: false)
+368 |             .limit(500)
+369 |             .execute().value
+    |              `- warning: non-sendable result type 'PostgrestResponse<[Store.MessageRow]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+370 |         var all = Conversations()
+371 |         for row in rows { all.add(row.message, me: me.id) }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:437:68: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+435 |                 self.clock = Date()
+436 |                 if beat % 3 == 0 {
+437 |                     _ = try? await self.client.rpc("oye_check_in").execute()
+    |                                                                    `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+438 |                     try? await self.loadPeople()
+439 |                     try? await self.loadMessages()
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:517:71: warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+515 |     private func newInvite() async -> String? {
+516 |         do {
+517 |             let code: String = try await client.rpc("oye_new_invite").execute().value
+    |                                                                       `- warning: non-sendable result type 'PostgrestResponse<String>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+518 |             inviteCode = code
+519 |             Prefs.store.set(code, forKey: Self.inviteKey)
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:559:111: warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+557 |         Task {
+558 |             do {
+559 |                 let found: [Found] = try await client.rpc("oye_accept_invite", params: ["invite_code": code]).execute().value
+    |                                                                                                               `- warning: non-sendable result type 'PostgrestResponse<[Found]>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+560 |                 try await loadPeople()
+561 |                 notice = found.first.map { "Linked with \($0.name)" } ?? "Linked"
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:570:104: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+568 |     func remove(_ id: UUID) {
+569 |         Task {
+570 |             _ = try? await client.rpc("oye_unlink", params: ["friend_id": id.uuidString.lowercased()]).execute()
+    |                                                                                                        `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+571 |             try? await loadPeople()
+572 |         }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:590:22: warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+588 |                     .select()
+589 |                     .single()
+590 |                     .execute().value
+    |                      `- warning: non-sendable result type 'PostgrestResponse<Store.MessageRow>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+591 |                 conversations.add(row.message, me: me.id)
+592 |             } catch {
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Store.swift:603:110: warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+601 |         conversations.markRead(from: id, me: me.id, now: Date())
+602 |         if Self.isDemo { return }
+603 |         Task { _ = try? await client.rpc("oye_mark_read", params: ["friend_id": id.uuidString.lowercased()]).execute() }
+    |                                                                                                              `- warning: non-sendable result type 'PostgrestResponse<Void>' cannot be sent from nonisolated context in call to instance method 'execute(options:)'; this is an error in the Swift 6 language mode
+604 |     }
+605 | }
+
+/Users/runner/work/oye/oye/.build/checkouts/supabase-swift/Sources/PostgREST/Types.swift:37:15: note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 35 | ///
+ 36 | /// - ``string(encoding:)``
+ 37 | public struct PostgrestResponse<T> {
+    |               `- note: generic struct 'PostgrestResponse' does not conform to the 'Sendable' protocol
+ 38 |   /// The raw response body as `Data`.
+ 39 |   public let data: Data
+
+/Users/runner/work/oye/oye/Sources/Oye/Talk.swift:204:30: warning: result of call to 'setMicrophone' is unused
+202 |             throw error
+203 |         }
+204 |         if withVoice { await setMicrophone(true) }
+    |                              `- warning: result of call to 'setMicrophone' is unused
+205 |     }
+206 | 
+[7/9] Write Objects.LinkFileList
+[8/9] Linking Oye
+Build complete! (40.44s)
+Architectures in the fat file: build/Oye.app/Contents/MacOS/Oye are: x86_64 arm64 
+Oye 0.1.44 (build 44)
+Updates must be signed for G9AjomS4kR5aUNqEmyTVT8g4LKLwFHFBWpHZBn9p8W8=
+LiveKitWebRTC.framework
+RustLiveKitUniFFI.framework
+Sparkle.framework
+build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc: replacing existing signature
+build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc: replacing existing signature
+build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate: replacing existing signature
+build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app: replacing existing signature
+build/Oye.app/Contents/Frameworks/LiveKitWebRTC.framework: replacing existing signature
+build/Oye.app/Contents/Frameworks/RustLiveKitUniFFI.framework: replacing existing signature
+build/Oye.app/Contents/Frameworks/Sparkle.framework: replacing existing signature
+build/Oye.app: replacing existing signature
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/.
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/Autoupdate
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/Autoupdate
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/XPCServices/Downloader.xpc
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/XPCServices/Downloader.xpc
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/Updater.app
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/Updater.app
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/XPCServices/Installer.xpc
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/XPCServices/Installer.xpc
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/Sparkle.framework/Versions/Current/.
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/RustLiveKitUniFFI.framework/Versions/Current/.
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/RustLiveKitUniFFI.framework/Versions/Current/.
+--prepared:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/LiveKitWebRTC.framework/Versions/Current/.
+--validated:/Users/runner/work/oye/oye/build/Oye.app/Contents/Frameworks/LiveKitWebRTC.framework/Versions/Current/.
+build/Oye.app: valid on disk
+build/Oye.app: satisfies its Designated Requirement
+Executable=/Users/runner/work/oye/oye/build/Oye.app/Contents/MacOS/Oye
+designated => identifier "com.spacemnke.oye" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = N2PRM6K7AQ
+Oye started, fonts found
+Notarizing Oye-notarize.zip...
+Conducting pre-submission checks for Oye-notarize.zip and initiating connection to the Apple notary service...
+Submission ID received
+  id: eb7b6930-0c46-4ad8-945a-c85e61feee87
+Successfully uploaded file
+  id: eb7b6930-0c46-4ad8-945a-c85e61feee87
+  path: /Users/runner/work/oye/oye/build/Oye-notarize.zip
+Waiting for processing to complete.
+Current status: In Progress...Current status: In Progress....Current status: In Progress.....Current status: In Progress......Current status: Accepted.......Processing complete
+  id: eb7b6930-0c46-4ad8-945a-c85e61feee87
+  status: Accepted
+Processing: /Users/runner/work/oye/oye/build/Oye.app
+Processing: /Users/runner/work/oye/oye/build/Oye.app
+The staple and validate action worked!
+build/Oye.app: accepted
+source=Notarized Developer ID
+created: /Users/runner/work/oye/oye/build/Oye.dmg
+Notarizing Oye.dmg...
+Conducting pre-submission checks for Oye.dmg and initiating connection to the Apple notary service...
+Submission ID received
+  id: f15f7a37-65af-462c-bef5-36a33fe2ef13
+Successfully uploaded file
+  id: f15f7a37-65af-462c-bef5-36a33fe2ef13
+  path: /Users/runner/work/oye/oye/build/Oye.dmg
+Waiting for processing to complete.
+Current status: In Progress...Current status: In Progress....Current status: In Progress.....Current status: In Progress......Current status: In Progress.......Current status: Accepted........Processing complete
+  id: f15f7a37-65af-462c-bef5-36a33fe2ef13
+  status: Accepted
+Processing: /Users/runner/work/oye/oye/build/Oye.dmg
+Processing: /Users/runner/work/oye/oye/build/Oye.dmg
+The staple and validate action worked!
+build/Oye.dmg: accepted
+source=Notarized Developer ID
+pkgbuild: Adding component at /Users/runner/work/oye/oye/build/Oye.app
+pkgbuild: Wrote package to build/Oye-Installer.pkg
+-rw-r--r--  1 runner  staff  27275947 Nov 30 13:57 build/Oye-Installer.pkg
+-rw-r--r--@ 1 runner  staff  31581914 Nov 30 13:57 build/Oye.dmg
+-rw-r--r--  1 runner  staff  27452970 Nov 30 13:57 build/Oye.zip
+Built build/Oye.app, build/Oye.zip and build/Oye.dmg (signed and notarized)
+build/appcast.xml: build 44 (0.1.44), signed for public key G9AjomS4kR5aUNqEmyTVT8g4LKLwFHFBWpHZBn9p8W8=
+published: build/appcast.xml build/notarized build/Oye.dmg build/Oye.zip 

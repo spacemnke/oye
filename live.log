@@ -1,0 +1,274 @@
+==== live check, run 44, b796087f1c0b74154bca097527d1206b6c180a13
+ana PASS Ana signs in with a new account (1.5s)
+ana PASS Apple's sign-in window opens and hands its answer back (0.2s)
+ana NOTE sign-in window: was open true, answer closed: Error Domain=com.apple.AuthenticationServices.WebAuthenticationSession Code=1 "(null)"
+ana PASS Ana gets an invite code (0.4s)
+ana PASS Ben appears on Ana's Mac when he joins (1.1s)
+ana PASS He's called Ben and shows as here
+ana PASS Ana chooses a photo and it saves (1.0s)
+ana PASS Her own face shows it
+ana PASS Ana's text is sent (0.3s)
+ana PASS Ana sees that Ben read it (0.6s)
+ana PASS Ben's reply arrives on Ana's Mac (1.1s)
+ana PASS The reply counts as unread
+ana PASS Ana's file uploads (2.9s)
+ana PASS It went to the file server
+ana PASS Ana's 60 MB file uploads, in parts (13.9s)
+ana PASS Ana makes a link anyone can open
+ana PASS The link is on the clipboard
+ana PASS Ana's voice note uploads (2.7s)
+ana PASS Ana's camera message uploads (2.7s)
+ana PASS Ben's screen recording arrives on Ana's Mac (2.9s)
+ana PASS Ana downloads it, identical to what Ben sent (0.6s) [2924 bytes]
+ana PASS It plays on Ana's Mac
+ana PASS Opening Ben's thread gets the line ready (2.2s)
+ana NOTE the line took 2.2s to be ready after the thread opened
+ana PASS No microphone is on while it waits
+ana PASS Readying the microphone lets nothing be heard
+ana PASS Ana presses hold to talk and is live (0.1s)
+ana NOTE first press to live: 0.12s
+ana PASS Letting go turns the microphone off (0.1s)
+ana PASS Nothing is recorded or left waiting to send
+ana PASS Pressing again is live (0.2s)
+ana NOTE second press to live: 0.17s
+ana PASS A quick press and release leaves the microphone off
+ana PASS Ana records a voice message (a real recording) (0.3s)
+ana PASS Stopping shows it to her before anything is sent (0.2s)
+ana PASS She can listen to it before sending
+ana PASS Record again starts a new one (0.2s)
+ana PASS The new one waits to be sent (0.3s)
+ana PASS She presses Send and the voice message goes (2.9s)
+ana PASS It plays from her thread (0.4s)
+ana PASS With no camera, Oye says so and nothing is stuck
+ana NOTE camera: No camera found.
+ana PASS Ana starts showing her screen (a real screen recording) (0.9s)
+ana PASS Ana's screen goes out on the line (1.1s)
+ana PASS Ana's Mac sees that Ben is watching (0.1s)
+ana PASS When Ana stops, it waits for her to send or discard (1.0s)
+ana PASS Nothing has been sent yet
+ana PASS She presses Send and it goes (3.5s)
+ana PASS Far from the faces, a dragged file opens nothing
+ana PASS A file dragged near the faces opens the tray (0.0s)
+ana PASS Sliding left aims at Ben
+ana PASS Sliding right aims at a link for anyone
+ana PASS Dropping closes the tray
+ana PASS The file dropped on the tray reaches Ben's thread (3.1s)
+ana PASS Ben shows as away on Ana's Mac once he quits (0.3s)
+ana PASS Removing Ben takes him off Ana's Mac (0.5s)
+ana RESULT pass
+ben PASS Ben signs in with a new account (2.4s)
+ben PASS A made-up invite code is turned away (0.5s)
+ben PASS Ben joins with Ana's code (0.8s)
+ben PASS She's called Ana and shows as here
+ben PASS Ana's text arrives on Ben's Mac (0.6s)
+ben PASS It reads the same
+ben PASS It counts as unread
+ben PASS Ben's reply is sent (0.6s)
+ben PASS Ana's file arrives on Ben's Mac (3.0s)
+ben PASS It keeps its name and size
+ben PASS Ben downloads it, identical to what Ana sent (0.7s) [11532 bytes]
+ben PASS Ana's 60 MB file arrives on Ben's Mac (14.1s)
+ben PASS Ben downloads all 60 MB, identical to what Ana sent (2.0s) [62914560 bytes]
+ben PASS A stranger opens the file link and sees who sent what
+ben PASS The page offers Oye and a way to add Ana
+ben PASS The stranger downloads the file, identical to what Ana sent
+ben PASS On a phone the page says Oye is a Mac app
+ben PASS A guessed link gets nothing
+ben PASS Reporting the file takes it down
+ben PASS The invite link is a page that says Ana invited you
+ben PASS Without a sign-in, a friend's file can't be fetched
+ben PASS Signed in, Ben still can't fetch a file between two other people
+ben PASS Ana's voice note arrives on Ben's Mac (2.9s)
+ben PASS Ben downloads it, identical to what Ana sent (0.9s) [65148 bytes]
+ben PASS It plays on Ben's Mac
+ben PASS Ana's camera message arrives on Ben's Mac (2.8s)
+ben PASS Ben downloads it, identical to what Ana sent (0.6s) [2924 bytes]
+ben PASS It plays on Ben's Mac
+ben PASS Ben's screen recording uploads (2.8s)
+ben PASS Ana's photo shows on Ben's Mac
+ben PASS Without a sign-in, her photo can't be fetched
+ben PASS Ben's Mac joins the line when Ana starts talking (2.1s)
+ben PASS Ana's voice comes in on Ben's Mac (4.4s)
+ben PASS Ben's menu bar shows Ana as the one talking (0.0s)
+ben PASS Ben's Mac leaves the line when Ana hangs up (0.1s)
+ben PASS Ana's recorded voice message arrives on Ben's Mac (0.1s)
+ben PASS It plays on Ben's Mac (1.2s)
+ben PASS Ben's Mac is offered Ana's screen (4.0s)
+ben PASS Nothing of it plays before Ben chooses
+ben PASS Ben chooses Watch now and the picture arrives (0.3s)
+ben NOTE the picture took 0.3s to arrive after Watch now
+ben PASS Ben's Mac closes the show when Ana stops (1.0s)
+ben PASS The recording arrives in Ben's thread (3.5s)
+ben PASS It plays on Ben's Mac
+ben RESULT pass
+---- ana output
+ana PASS Ana signs in with a new account (1.5s)
+ana PASS Apple's sign-in window opens and hands its answer back (0.2s)
+ana NOTE sign-in window: was open true, answer closed: Error Domain=com.apple.AuthenticationServices.WebAuthenticationSession Code=1 "(null)"
+ana PASS Ana gets an invite code (0.4s)
+ana PASS Ben appears on Ana's Mac when he joins (1.1s)
+ana PASS He's called Ben and shows as here
+ana PASS Ana chooses a photo and it saves (1.0s)
+ana PASS Her own face shows it
+ana PASS Ana's text is sent (0.3s)
+ana PASS Ana sees that Ben read it (0.6s)
+ana PASS Ben's reply arrives on Ana's Mac (1.1s)
+ana PASS The reply counts as unread
+ana PASS Ana's file uploads (2.9s)
+ana PASS It went to the file server
+ana PASS Ana's 60 MB file uploads, in parts (13.9s)
+ana PASS Ana makes a link anyone can open
+ana PASS The link is on the clipboard
+ana PASS Ana's voice note uploads (2.7s)
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+ana PASS Ana's camera message uploads (2.7s)
+ana PASS Ben's screen recording arrives on Ana's Mac (2.9s)
+ana PASS Ana downloads it, identical to what Ben sent (0.6s) [2924 bytes]
+ana PASS It plays on Ana's Mac
+2026-11-30 13:58:50.912 Oye[7222:24441] WARNING: Add NSCameraUseContinuityCameraDeviceType to your Info.plist to use AVCaptureDeviceTypeContinuityCamera.
+ana PASS Opening Ben's thread gets the line ready (2.2s)
+ana NOTE the line took 2.2s to be ready after the thread opened
+ana PASS No microphone is on while it waits
+ana PASS Readying the microphone lets nothing be heard
+ana PASS Ana presses hold to talk and is live (0.1s)
+ana NOTE first press to live: 0.12s
+ana PASS Letting go turns the microphone off (0.1s)
+ana PASS Nothing is recorded or left waiting to send
+ana PASS Pressing again is live (0.2s)
+ana NOTE second press to live: 0.17s
+ana PASS A quick press and release leaves the microphone off
+ana PASS Ana records a voice message (a real recording) (0.3s)
+ana PASS Stopping shows it to her before anything is sent (0.2s)
+ana PASS She can listen to it before sending
+ana PASS Record again starts a new one (0.2s)
+ana PASS The new one waits to be sent (0.3s)
+ana PASS She presses Send and the voice message goes (2.9s)
+ana PASS It plays from her thread (0.4s)
+ana PASS With no camera, Oye says so and nothing is stuck
+ana NOTE camera: No camera found.
+ana PASS Ana starts showing her screen (a real screen recording) (0.9s)
+ana PASS Ana's screen goes out on the line (1.1s)
+ana PASS Ana's Mac sees that Ben is watching (0.1s)
+ana PASS When Ana stops, it waits for her to send or discard (1.0s)
+ana PASS Nothing has been sent yet
+ana PASS She presses Send and it goes (3.5s)
+ana PASS Far from the faces, a dragged file opens nothing
+ana PASS A file dragged near the faces opens the tray (0.0s)
+ana PASS Sliding left aims at Ben
+ana PASS Sliding right aims at a link for anyone
+ana PASS Dropping closes the tray
+ana PASS The file dropped on the tray reaches Ben's thread (3.1s)
+ana PASS Ben shows as away on Ana's Mac once he quits (0.3s)
+ana PASS Removing Ben takes him off Ana's Mac (0.5s)
+ana RESULT pass
+---- ben output
+ben PASS Ben signs in with a new account (2.4s)
+ben PASS A made-up invite code is turned away (0.5s)
+ben PASS Ben joins with Ana's code (0.8s)
+ben PASS She's called Ana and shows as here
+ben PASS Ana's text arrives on Ben's Mac (0.6s)
+ben PASS It reads the same
+ben PASS It counts as unread
+ben PASS Ben's reply is sent (0.6s)
+ben PASS Ana's file arrives on Ben's Mac (3.0s)
+ben PASS It keeps its name and size
+ben PASS Ben downloads it, identical to what Ana sent (0.7s) [11532 bytes]
+ben PASS Ana's 60 MB file arrives on Ben's Mac (14.1s)
+ben PASS Ben downloads all 60 MB, identical to what Ana sent (2.0s) [62914560 bytes]
+ben PASS A stranger opens the file link and sees who sent what
+ben PASS The page offers Oye and a way to add Ana
+ben PASS The stranger downloads the file, identical to what Ana sent
+ben PASS On a phone the page says Oye is a Mac app
+ben PASS A guessed link gets nothing
+ben PASS Reporting the file takes it down
+ben PASS The invite link is a page that says Ana invited you
+ben PASS Without a sign-in, a friend's file can't be fetched
+ben PASS Signed in, Ben still can't fetch a file between two other people
+ben PASS Ana's voice note arrives on Ben's Mac (2.9s)
+ben PASS Ben downloads it, identical to what Ana sent (0.9s) [65148 bytes]
+ben PASS It plays on Ben's Mac
+ben PASS Ana's camera message arrives on Ben's Mac (2.8s)
+ben PASS Ben downloads it, identical to what Ana sent (0.6s) [2924 bytes]
+ben PASS It plays on Ben's Mac
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+ben PASS Ben's screen recording uploads (2.8s)
+ben PASS Ana's photo shows on Ben's Mac
+ben PASS Without a sign-in, her photo can't be fetched
+2026-11-30 13:58:51.865 Oye[7223:24444] WARNING: Add NSCameraUseContinuityCameraDeviceType to your Info.plist to use AVCaptureDeviceTypeContinuityCamera.
+ben PASS Ben's Mac joins the line when Ana starts talking (2.1s)
+ben PASS Ana's voice comes in on Ben's Mac (4.4s)
+ben PASS Ben's menu bar shows Ana as the one talking (0.0s)
+ben PASS Ben's Mac leaves the line when Ana hangs up (0.1s)
+ben PASS Ana's recorded voice message arrives on Ben's Mac (0.1s)
+ben PASS It plays on Ben's Mac (1.2s)
+ben PASS Ben's Mac is offered Ana's screen (4.0s)
+ben PASS Nothing of it plays before Ben chooses
+ben PASS Ben chooses Watch now and the picture arrives (0.3s)
+ben NOTE the picture took 0.3s to arrive after Watch now
+ben PASS Ben's Mac closes the show when Ana stops (1.0s)
+ben PASS The recording arrives in Ben's thread (3.5s)
+ben PASS It plays on Ben's Mac
+ben RESULT pass
+[Retry] Attempt 1 of 3, delay: 0.2
+[Retry] Attempt 1 of 3, delay: 0.2
+[Retry] Attempt 1 of 3, delay: 0.2
+[Retry] Attempt 1 of 3, delay: 0.2
+---- permissions
+microphone: allowed
+camera: allowed
+screen: allowed
+System Integrity Protection status: disabled.
+---- crash reports
+Retired
+total 1352
+drwxr-xr-x  51 runner  wheel    1632 Nov 30 13:59 .
+drwxrwxrwt   9 root    wheel     288 Nov 30 13:59 ..
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ana-big.mark
+-rw-r--r--   1 runner  wheel  153995 Nov 30 13:59 ana-chat.png
+-rw-r--r--   1 runner  wheel    9992 Nov 30 13:59 ana-faces.png
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ana-file.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ana-hung-up.mark
+-rw-r--r--   1 runner  wheel      54 Nov 30 13:58 ana-photo.mark
+-rw-r--r--   1 runner  wheel      17 Nov 30 13:59 ana-recorded.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ana-show-sent.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ana-show-stop.mark
+-rw-r--r--   1 runner  wheel      23 Nov 30 13:59 ana-show.mark
+-rw-r--r--   1 runner  wheel      19 Nov 30 13:59 ana-stopped.mark
+-rw-r--r--   1 runner  wheel      19 Nov 30 13:58 ana-talk.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ana-text.mark
+-rw-r--r--   1 runner  wheel      19 Nov 30 13:58 ana-video.mark
+-rw-r--r--   1 runner  wheel      19 Nov 30 13:58 ana-voice.mark
+-rw-r--r--   1 runner  wheel    2857 Nov 30 13:59 ana.log
+-rw-r--r--   1 runner  wheel    3068 Nov 30 13:59 ana.out
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-big.mark
+-rw-r--r--   1 runner  wheel  170662 Nov 30 13:59 ben-chat.png
+-rw-r--r--   1 runner  wheel   34970 Nov 30 13:59 ben-faces.png
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-file.mark
+-rw-r--r--   1 runner  wheel      17 Nov 30 13:58 ben-joined.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ben-left.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ben-line-closed.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-link.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-on-line.mark
+-rw-r--r--   1 runner  wheel      19 Nov 30 13:58 ben-read.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-screen.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ben-show-done.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ben-stopped.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-text.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:58 ben-video.mark
+-rw-r--r--   1 runner  wheel      19 Nov 30 13:58 ben-voice.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 ben-watching.mark
+-rw-r--r--   1 runner  wheel    2313 Nov 30 13:59 ben.log
+-rw-r--r--   1 runner  wheel    2664 Nov 30 13:59 ben.out
+-rw-r--r--   1 runner  wheel      83 Nov 30 13:58 big-sha.mark
+-rw-r--r--   1 runner  wheel      82 Nov 30 13:58 file-sha.mark
+-rw-r--r--   1 runner  wheel      75 Nov 30 13:58 invite-link.mark
+-rw-r--r--   1 runner  wheel      26 Nov 30 13:58 invite.mark
+-rw-r--r--   1 runner  wheel    3917 Nov 30 13:58 page-file.html
+-rw-r--r--   1 runner  wheel    3275 Nov 30 13:58 page-join.html
+-rw-r--r--   1 runner  wheel     115 Nov 30 13:57 permissions.txt
+-rw-r--r--   1 runner  wheel      82 Nov 30 13:58 screen-sha.mark
+-rw-r--r--@  1 runner  wheel  133700 Nov 30 13:59 screen.png
+-rw-r--r--   1 runner  wheel      92 Nov 30 13:58 share-link.mark
+-rw-r--r--   1 runner  wheel      18 Nov 30 13:59 shot-now.mark
+-rw-r--r--   1 runner  wheel      82 Nov 30 13:58 video-sha.mark
+-rw-r--r--   1 runner  wheel      82 Nov 30 13:58 voice-sha.mark
