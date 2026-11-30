@@ -70,6 +70,16 @@ public struct Capture: Equatable, Sendable {
         return true
     }
 
+    /// Straight to the review with something recorded another way (what you said over hold to
+    /// talk). Only from idle.
+    @discardableResult
+    public mutating func look(at kind: Kind, for person: UUID, seconds: Double) -> Bool {
+        guard isIdle else { return false }
+        phase = .review(kind, seconds: min(seconds, Self.longest))
+        target = person
+        return true
+    }
+
     /// Thrown away, sent, or it failed to start.
     public mutating func clear() {
         phase = .idle

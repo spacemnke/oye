@@ -97,12 +97,11 @@ struct ChatView: View {
     private func statusText(_ person: Person) -> String {
         if showingThem { return store.watchedLive ? "Watching now" : store.isHere(person) ? "Here now" : "Away" }
         if store.showFrom == personID { return "Showing their screen" }
-        if store.talkingTo == personID { return "Listening" }
         return store.isHere(person) ? "Here now" : "Away"
     }
 
     private func statusColour(_ person: Person) -> Color {
-        if store.talkingTo == personID || store.showFrom == personID { return Theme.accent }
+        if store.showFrom == personID { return Theme.accent }
         return store.isHere(person) ? Theme.here : Theme.muted.opacity(0.5)
     }
 
@@ -137,28 +136,8 @@ struct ChatView: View {
     }
 
     @ViewBuilder private var messages: some View {
-        if store.talkingTo == personID {
-            // While you hold to talk, the thread makes way for the live line.
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 16) {
-                    LevelBars(level: 0.7, colour: Theme.accent, lively: true)
-                    Spacer(minLength: 0)
-                    HStack(spacing: 8) {
-                        Circle().fill(Color.white).frame(width: 8, height: 8)
-                        Text("Live").font(Theme.font(14, .bold))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(height: 34)
-                    .background(Capsule().fill(Theme.accent))
-                }
-                Text("Talking to \(firstName). Let go to stop.")
-                    .font(Theme.font(18))
-                    .foregroundStyle(Theme.muted)
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 8)
-        } else {
+        // The thread stays put whatever you're doing, hold to talk included.
+        Group {
             // A hidden copy of the bubbles sets the height (capped); the real ones scroll on top of it.
             CapHeight(cap: Self.tallest) {
                 bubbles.hidden()
@@ -354,19 +333,28 @@ struct ChatView: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                Button { store.discardRecording() } label: {
-                    HStack(spacing: 8) {
-                        Icon(kind: .trash, size: 16)
-                        Text("Discard").font(Theme.font(16, .semibold))
-                    }
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 22)
-                    .frame(height: 52)
-                    .background(Capsule().fill(Color.white))
-                    .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
-                    .contentShape(Capsule())
+                Button { store.recordAgain() } label: {
+                    Text("Record again")
+                        .font(Theme.font(16, .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 22)
+                        .frame(height: 52)
+                        .background(Capsule().fill(Color.white))
+                        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                Button { store.discardRecording() } label: {
+                    Icon(kind: .trash, size: 16)
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 52, height: 52)
+                        .background(Circle().fill(Color.white))
+                        .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Discard")
+                .help("Discard")
             }
             .disabled(store.sending)
         }
@@ -416,8 +404,9 @@ private struct HoldToTalk: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            // Held: the same button, lit. Nothing else on the panel shifts.
             Icon(kind: .wave)
-            Text(live ? "Live" : "Hold to talk")
+            Text(live ? "Talking, let go to stop" : "Hold to talk")
                 .font(Theme.font(16, .semibold))
         }
         .foregroundStyle(.white)

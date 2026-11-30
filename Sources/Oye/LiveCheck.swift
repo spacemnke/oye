@@ -198,9 +198,13 @@ final class LiveCheck {
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             store.stopTalking()
             await check("Letting go turns the microphone off", within: 15, alone: true, { !store.line.isTalking })
-            await check("What Ana said is kept in her thread, marked as said live", within: 60, alone: true, {
-                thread(ben.id).contains { $0.sender != ben.id && $0.isSaidLive }
-            })
+            if await check("What she said waits for her to send, record again or discard", within: 15, alone: true, { store.capture.reviewing == .voice }) {
+                expect("Nothing of it is in the thread yet", !thread(ben.id).contains { $0.isSaidLive }, "it was sent without asking")
+                store.sendRecording()
+                await check("She presses Send and it's kept in her thread, marked as said live", within: 60, alone: true, {
+                    thread(ben.id).contains { $0.sender != ben.id && $0.isSaidLive } && store.capture.isIdle
+                })
+            }
             mark("ana-said")
         } else {
             say("NOTE hold to talk: " + (store.notice ?? "no reason given"))

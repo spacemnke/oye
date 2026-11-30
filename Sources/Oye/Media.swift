@@ -68,6 +68,7 @@ extension Store {
         captureWatch?.cancel()
         let file = recorded
         recorded = nil
+        recordedLive = false
         let wasRecording = capture.recording != nil
         if capture.recording == .screen { endLive() }
         capture.clear()
@@ -75,6 +76,13 @@ extension Store {
             if wasRecording, !Self.isDemo { await recorder.cancel() }
             if let file { try? FileManager.default.removeItem(at: file) }
         }
+    }
+
+    /// Throws away what you're looking over and starts the same kind again, for the same person.
+    func recordAgain() {
+        guard case .review(let kind, _) = capture.phase, let id = capture.target, !sending else { return }
+        discardRecording()
+        startRecording(kind, for: id)
     }
 
     /// The recording you're looking at, for playing it back before sending.
@@ -97,8 +105,9 @@ extension Store {
         Task {
             defer { sending = false }
             do {
-                try await upload(file, kind: kind.messageKind, name: nil, seconds: seconds, contentType: kind.contentType, to: id)
+                try await upload(file, kind: kind.messageKind, name: recordedLive ? Message.saidLive : nil, seconds: seconds, contentType: kind.contentType, to: id)
                 recorded = nil
+                recordedLive = false
                 capture.clear()
             } catch {
                 // Still in review, so it can be sent again.

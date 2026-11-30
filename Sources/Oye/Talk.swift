@@ -274,7 +274,8 @@ extension Store {
         liveVoiceBegan = Date()
     }
 
-    /// You let go: they heard it live, and it also lands in the thread to be heard again.
+    /// You let go: they heard it live. What you said is now yours to look over, the same as any
+    /// recording: send it to keep it in the thread, record again, or throw it away.
     /// A tap too short to say anything leaves nothing behind.
     private func sendWhatWasSaid(to id: UUID) {
         guard let recorder = liveVoice, let began = liveVoiceBegan else { return }
@@ -283,18 +284,12 @@ extension Store {
         let seconds = Date().timeIntervalSince(began)
         let file = recorder.url
         recorder.stop()
-        guard seconds >= 1 else {
+        guard seconds >= 1, capture.look(at: .voice, for: id, seconds: seconds) else {
             try? FileManager.default.removeItem(at: file)
             return
         }
-        Task {
-            do {
-                try await upload(file, kind: .voice, name: Message.saidLive, seconds: seconds, contentType: "audio/mp4", to: id)
-            } catch {
-                notice = "What you said was heard, but couldn't be kept in the thread."
-            }
-            try? FileManager.default.removeItem(at: file)
-        }
+        recorded = file
+        recordedLive = true
     }
 
     /// Someone started talking to you: join their line to listen. Not on do not disturb.

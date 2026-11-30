@@ -43,6 +43,8 @@ final class Store: ObservableObject {
     @Published var playing: UUID?
     let recorder = Recorder()
     var recorded: URL?
+    /// What's being looked over was said over hold to talk, so it's marked that way when sent.
+    var recordedLive = false
     var captureWatch: Task<Void, Never>?
     var startingCapture = false
     var stoppingCapture = false
