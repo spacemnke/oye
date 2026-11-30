@@ -25,7 +25,7 @@ extension Store {
                 let voice = await AVCaptureDevice.requestAccess(for: .audio)
                 try await openLine(to: id)
                 guard capture.recording == .screen, showingTo == id else { return }
-                try await line.startShowing(withVoice: voice)
+                try await line.startShowing(frames: recorder.screenFrames, withVoice: voice)
             } catch {
                 if showingTo == id { showingTo = nil }
             }

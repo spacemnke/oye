@@ -26,6 +26,8 @@ final class TalkLine {
     private var delegate: TalkDelegate?
     /// Bumped on every join and leave, so events from an old room are ignored.
     private var generation = 0
+    /// Where the frames of the screen you're showing come from, while you're showing it.
+    private var showFrames: FrameSink?
 
     var isOpen: Bool { room != nil }
     /// How many other people are on the line right now.
@@ -102,20 +104,26 @@ final class TalkLine {
         }
     }
 
-    /// Puts your main screen and your voice on the line. The screen goes first, so the other end
-    /// knows this is a screen to be offered, not a voice to be played.
-    func startShowing(withVoice: Bool) async throws {
+    /// Puts your screen and your voice on the line. The screen goes first, so the other end knows
+    /// this is a screen to be offered, not a voice to be played. The picture is the recording's own
+    /// frames, handed over by `frames`, so the screen is only captured once.
+    func startShowing(frames: FrameSink, withVoice: Bool) async throws {
         guard let room else { return }
-        let source = try await MacOSScreenCapturer.mainDisplaySource()
         // Sharp enough to read text; fifteen frames a second is plenty for a screen.
-        let options = ScreenShareCaptureOptions(dimensions: Dimensions(width: 2560, height: 1440), fps: 15, showCursor: true)
-        let track = await LocalVideoTrack.createMacOSScreenShareTrack(source: source, options: options)
+        let options = BufferCaptureOptions(dimensions: Dimensions(width: 2560, height: 1440), fps: 15)
+        let track = await LocalVideoTrack.createBufferTrack(options: options)
         try await room.localParticipant.publish(videoTrack: track)
+        if let capturer = track.capturer as? BufferCapturer {
+            frames.send { [capturer] frame in capturer.capture(frame) }
+        }
+        showFrames = frames
         if withVoice { _ = try? await room.localParticipant.setMicrophone(enabled: true) }
     }
 
     /// Takes your screen and voice off the line.
     func stopShowing() async {
+        showFrames?.send(to: nil)
+        showFrames = nil
         guard let room else { return }
         await room.localParticipant.unpublishAll()
     }

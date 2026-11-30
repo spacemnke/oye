@@ -34,6 +34,8 @@ final class Recorder: NSObject, ObservableObject {
     private var movie: AVCaptureMovieFileOutput?
     private var movieDone: CheckedContinuation<Bool, Never>?
     private var screen: AnyObject?
+    /// Where the screen's frames also go while it records, so the picture can be sent live.
+    let screenFrames = FrameSink()
     private var file: URL?
 
     private static func newFile(_ kind: Capture.Kind) -> URL {
@@ -154,7 +156,13 @@ final class Recorder: NSObject, ObservableObject {
 
     @available(macOS 15.0, *)
     private func startScreen(to url: URL) async throws {
-        let recording = ScreenRecording()
+        // Ask macOS first. Without permission there's nothing to capture, and asking ScreenCaptureKit
+        // anyway is what used to bring Oye down.
+        guard CGPreflightScreenCaptureAccess() else {
+            CGRequestScreenCaptureAccess()
+            throw Problem.screenOff
+        }
+        let recording = ScreenRecording(frames: screenFrames)
         do {
             try await recording.start(to: url)
         } catch {
@@ -177,14 +185,72 @@ extension Recorder: AVCaptureFileOutputRecordingDelegate {
     }
 }
 
+/// Passes the screen's frames, as they're captured, to whoever is sending them on. Frames arrive
+/// on ScreenCaptureKit's own queue, so the hand-off is guarded.
+final class FrameSink: @unchecked Sendable {
+    private let lock = NSLock()
+    private var taker: ((CMSampleBuffer) -> Void)?
+
+    func send(to taker: ((CMSampleBuffer) -> Void)?) {
+        lock.lock()
+        self.taker = taker
+        lock.unlock()
+    }
+
+    func take(_ frame: CMSampleBuffer) {
+        lock.lock()
+        let taker = self.taker
+        lock.unlock()
+        taker?(frame)
+    }
+}
+
+/// True the first time it's asked, and never again.
+private final class Once: @unchecked Sendable {
+    private let lock = NSLock()
+    private var used = false
+
+    func first() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if used { return false }
+        used = true
+        return true
+    }
+}
+
 /// The main display, without Oye's own windows, with your microphone, written straight to a file.
+/// The same frames are handed on as they come, for anyone watching live.
 @available(macOS 15.0, *)
-private final class ScreenRecording: NSObject, SCRecordingOutputDelegate, SCStreamDelegate {
+private final class ScreenRecording: NSObject, SCRecordingOutputDelegate, SCStreamDelegate, SCStreamOutput {
     private var stream: SCStream?
     private var output: SCRecordingOutput?
+    private let frames: FrameSink
+    private let queue = DispatchQueue(label: "com.spacemnke.oye.screen-frames")
+    private var count = 0
+
+    init(frames: FrameSink) {
+        self.frames = frames
+    }
+
+    /// What's on screen that can be captured. Asked for the long way round: the short way hands
+    /// back nothing usable on some Macs, and Swift then falls over on it.
+    private static func shareable() async throws -> SCShareableContent {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<SCShareableContent, Error>) in
+            let answered = Once()
+            SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { content, error in
+                guard answered.first() else { return }
+                if let content, error == nil {
+                    done.resume(returning: content)
+                } else {
+                    done.resume(throwing: error ?? Recorder.Problem.screenOff)
+                }
+            }
+        }
+    }
 
     func start(to url: URL) async throws {
-        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        let content = try await Self.shareable()
         guard let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? content.displays.first else {
             throw Recorder.Problem.failed
         }
@@ -205,9 +271,17 @@ private final class ScreenRecording: NSObject, SCRecordingOutputDelegate, SCStre
         file.videoCodecType = .h264
         let output = SCRecordingOutput(configuration: file, delegate: self)
         try stream.addRecordingOutput(output)
+        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
         self.stream = stream
         self.output = output
+    }
+
+    func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .screen, sampleBuffer.isValid, CMSampleBufferGetImageBuffer(sampleBuffer) != nil else { return }
+        // Every other frame is plenty for someone watching: fifteen a second.
+        count += 1
+        if count % 2 == 0 { frames.take(sampleBuffer) }
     }
 
     func stop() async {
