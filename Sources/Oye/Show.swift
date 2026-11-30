@@ -27,6 +27,8 @@ extension Store {
                 guard capture.recording == .screen, showingTo == id else { return }
                 try await line.startShowing(frames: recorder.screenFrames, withVoice: voice)
             } catch {
+                // Not live, then. The recording carries on and arrives as a video.
+                FileHandle.standardError.write(Data("Oye: couldn't show live: \(error)\n".utf8))
                 if showingTo == id { showingTo = nil }
             }
         }

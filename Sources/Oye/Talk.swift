@@ -112,12 +112,24 @@ final class TalkLine {
         // Sharp enough to read text; fifteen frames a second is plenty for a screen.
         let options = BufferCaptureOptions(dimensions: Dimensions(width: 2560, height: 1440), fps: 15)
         let track = await LocalVideoTrack.createBufferTrack(options: options)
-        try await room.localParticipant.publish(videoTrack: track)
+        // Frames first: the line won't take a picture until it has seen one and knows its size.
         if let capturer = track.capturer as? BufferCapturer {
             frames.send { [capturer] frame in capturer.capture(frame) }
         }
         showFrames = frames
+        do {
+            try await room.localParticipant.publish(videoTrack: track)
+        } catch {
+            frames.send(to: nil)
+            showFrames = nil
+            throw error
+        }
         if withVoice { _ = try? await room.localParticipant.setMicrophone(enabled: true) }
+    }
+
+    /// Your screen is on the line right now.
+    var isShowing: Bool {
+        room?.localParticipant.trackPublications.values.contains { $0.source == .screenShareVideo } ?? false
     }
 
     /// Takes your screen and voice off the line.

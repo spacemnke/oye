@@ -177,7 +177,7 @@ final class LiveCheck {
         if store.capture.recording == .screen {
             pass("Ana starts showing her screen (a real screen recording)", Date().timeIntervalSince(began))
             mark("ana-show", "live")
-            await check("Ana's screen goes out on the line", within: 40, { store.showingTo == ben.id && store.line.isConnected })
+            await check("Ana's screen goes out on the line", within: 40, alone: true, { store.showingTo == ben.id && store.line.isShowing })
             if await waitMark("ben-watching", 90) != nil {
                 await check("Ana's Mac sees that Ben is watching", within: 20, { store.watchedLive })
             }
