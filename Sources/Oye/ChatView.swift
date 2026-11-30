@@ -340,10 +340,11 @@ struct ChatView: View {
                         .padding(.horizontal, 22)
                         .frame(height: 52)
                         .background(Capsule().fill(Color.white))
-                        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 1))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .fixedSize()
                 Button { store.discardRecording() } label: {
                     Icon(kind: .trash, size: 16)
                         .foregroundStyle(Theme.ink)
