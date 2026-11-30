@@ -1,4 +1,6 @@
 import AppKit
+import AuthenticationServices
+import Supabase
 import AVFoundation
 import CryptoKit
 import Security
@@ -51,8 +53,47 @@ final class LiveCheck {
     private func finish() async {
         mark(role.rawValue + "-stopped")
         say("RESULT " + (failures == 0 ? "pass" : "fail (\(failures))"))
+        if role == .ben { await oldSignInProbe() }
         await store.signOff(timeout: 3)
         exit(failures == 0 ? 0 : 1)
+    }
+
+    /// Nobody can type an Apple password here, but the window itself can be opened on Apple's
+    /// real page and closed again: the answer coming back is where Oye crashed for a real person.
+    private func signInWindowCheck() async {
+        guard let page = try? store.client.auth.getOAuthSignInURL(provider: .apple, scopes: "name email",
+                                                                  redirectTo: URL(string: "oye://signed-in")!) else {
+            fail("Apple's sign-in window opens and hands its answer back", "no sign-in page address")
+            return
+        }
+        var answer: String?
+        Task {
+            do { answer = "link " + (try await store.signInPage(page)).absoluteString }
+            catch { answer = "closed: \(error)" }
+        }
+        try? await Task.sleep(nanoseconds: 4_000_000_000)
+        let opened = store.signInWindow != nil
+        store.signInWindow?.cancel()
+        _ = await check("Apple's sign-in window opens and hands its answer back", within: 15, alone: true, { answer != nil })
+        say("NOTE sign-in window: was open \(opened), answer \(answer ?? "none")")
+    }
+
+    /// The way sign-in was done up to 0.1.30, run last of all to see whether it is what crashed.
+    private func oldSignInProbe() async {
+        let held = HeldSession()
+        Task {
+            do {
+                _ = try await store.client.auth.signInWithOAuth(provider: .apple, redirectTo: URL(string: "oye://signed-in")!, scopes: "name email") { session in
+                    session.prefersEphemeralWebBrowserSession = true
+                    held.session = session
+                }
+                say("NOTE old sign-in: came back signed in")
+            } catch { say("NOTE old sign-in: survived, \(error)") }
+        }
+        try? await Task.sleep(nanoseconds: 4_000_000_000)
+        say("NOTE old sign-in: closing its window")
+        held.session?.cancel()
+        try? await Task.sleep(nanoseconds: 4_000_000_000)
     }
 
     // MARK: Ana
@@ -60,6 +101,7 @@ final class LiveCheck {
     private func ana() async {
         store.setName("Ana")
         guard await check("Ana signs in with a new account", within: 40, { store.status == .online }) else { return }
+        await signInWindowCheck()
         store.makeInvite()
         guard await check("Ana gets an invite code", within: 20, { store.inviteCode != nil }), let code = store.inviteCode else { return }
         mark("invite", code)
@@ -615,3 +657,5 @@ final class LiveCheck {
         return writer.status == .completed
     }
 }
+
+private final class HeldSession: @unchecked Sendable { var session: ASWebAuthenticationSession? }

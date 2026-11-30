@@ -205,11 +205,9 @@ final class Store: ObservableObject {
                 }
                 NSApp.activate(ignoringOtherApps: true)
                 // Asking for the name lets Oye suggest what people should call you.
-                // A private window: macOS only asks "Oye wants to use ... to sign in" when the window
-                // shares Safari's cookies, and that prompt names the server's raw address.
-                _ = try await client.auth.signInWithOAuth(provider: .apple, redirectTo: Self.signedInLink, scopes: "name email") { session in
-                    session.prefersEphemeralWebBrowserSession = true
-                }
+                let page = try client.auth.getOAuthSignInURL(provider: .apple, scopes: "name email", redirectTo: Self.signedInLink)
+                let back = try await signInPage(page)
+                _ = try await client.auth.session(from: back)
                 start()
                 afterSignIn?()
             } catch {
@@ -219,6 +217,17 @@ final class Store: ObservableObject {
             }
         }
     }
+
+    /// Shows Apple's sign-in page and waits for the link it hands back.
+    func signInPage(_ page: URL) async throws -> URL {
+        let window = SignInWindow()
+        signInWindow = window
+        defer { signInWindow = nil }
+        return try await withCheckedThrowingContinuation { waiting in
+            window.open(page, scheme: Self.signedInLink.scheme ?? "oye") { waiting.resume(with: $0) }
+        }
+    }
+    var signInWindow: SignInWindow?
 
     /// Signs out on this Mac. Your people and messages are still there when you sign back in.
     func signOut() {
