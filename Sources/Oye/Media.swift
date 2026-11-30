@@ -10,7 +10,7 @@ extension Store {
     // MARK: Recording
 
     func startRecording(_ kind: Capture.Kind, for id: UUID) {
-        guard capture.isIdle, !startingCapture else { return }
+        guard capture.isIdle, !startingCapture, talkingTo == nil else { return }
         notice = nil
         startingCapture = true
         Task {

@@ -252,6 +252,32 @@ extension Store {
         }
     }
 
+    /// The pointer has reached hold to talk: wake the microphone now, so the press itself has
+    /// nothing to wait for. Nothing is sent. macOS shows the microphone as in use from here until a
+    /// few seconds after you move on or let go.
+    func readyMicrophone() {
+        guard !Self.isDemo, !micReady, talkingTo == nil, showingTo == nil, capture.isIdle,
+              AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return }
+        micReady = true
+        Task { try? await AudioManager.shared.setRecordingAlwaysPreparedMode(true) }
+        restMicrophoneSoon()
+    }
+
+    /// Speaking again straight away is instant; left alone for a few seconds, the microphone is
+    /// let go of, and macOS stops showing it as in use.
+    func restMicrophoneSoon() {
+        micIdle?.cancel()
+        micIdle = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard let self, !Task.isCancelled, self.talkingTo == nil, self.showingTo == nil else { return }
+            await self.line.dropMicrophone()
+            if self.micReady {
+                self.micReady = false
+                try? await AudioManager.shared.setRecordingAlwaysPreparedMode(false)
+            }
+        }
+    }
+
     /// You pressed hold to talk on someone. It's a walkie-talkie: they hear you as you speak, and
     /// nothing is kept.
     func startTalking(to id: UUID) {
@@ -323,13 +349,7 @@ extension Store {
         if Self.isDemo { return }
         Task { await line.setTalking(false) }
         hangUpSoon()
-        // Speaking again straight away is instant; left alone, the microphone is let go of.
-        micIdle?.cancel()
-        micIdle = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 8_000_000_000)
-            guard let self, !Task.isCancelled, self.talkingTo == nil else { return }
-            await self.line.dropMicrophone()
-        }
+        restMicrophoneSoon()
     }
 
     /// Someone started talking to you: join their line to listen. Not on do not disturb.

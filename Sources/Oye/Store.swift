@@ -98,6 +98,8 @@ final class Store: ObservableObject {
     var linePartner: UUID?
     /// Getting the line ready before you press, so pressing is instant.
     var warming: Task<Void, Never>?
+    /// The microphone has been woken ahead of a press.
+    var micReady = false
     /// Lets go of the microphone a few seconds after you stop, if you don't speak again.
     var micIdle: Task<Void, Never>?
     /// Sees the mouse come up while you hold to talk, wherever the pointer is by then.

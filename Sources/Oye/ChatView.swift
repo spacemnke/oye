@@ -226,7 +226,11 @@ struct ChatView: View {
                     if down { store.startTalking(to: personID) } else { store.stopTalking() }
                 }
                 // The pointer arriving is the cue to have the line ready.
-                .onHover { if $0 { store.warmLine(to: personID) } }
+                .onHover {
+                    guard $0 else { return }
+                    store.warmLine(to: personID)
+                    store.readyMicrophone()
+                }
             }
             .disabled(person == nil || busyElsewhere)
             .opacity(busyElsewhere ? 0.5 : 1)

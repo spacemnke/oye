@@ -173,6 +173,7 @@ jobs:
           {
             echo "---- permissions"
             grant "$HOME/Library/Application Support/com.apple.TCC/TCC.db" kTCCServiceMicrophone && echo "microphone: allowed"
+            grant "$HOME/Library/Application Support/com.apple.TCC/TCC.db" kTCCServiceCamera && echo "camera: allowed"
             grant "/Library/Application Support/com.apple.TCC/TCC.db" kTCCServiceScreenCapture && echo "screen: allowed"
             csrutil status || true
           } > /tmp/live/permissions.txt 2>&1 || true
