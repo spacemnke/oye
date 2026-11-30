@@ -194,6 +194,8 @@ jobs:
             if kill -0 $who 2>/dev/null; then sample $who 2 -file /tmp/live/stuck-$who.txt > /dev/null 2>&1 || true; fi
           done
           kill $ANA $BEN 2>/dev/null || true
+          # A crash report takes a few seconds to be written.
+          sleep 8
           {
             echo "==== live check, run $GITHUB_RUN_NUMBER, $GITHUB_SHA"
             cat /tmp/live/ana.log /tmp/live/ben.log 2>/dev/null || echo "no results written"
