@@ -202,7 +202,7 @@ jobs:
             cat /tmp/live/permissions.txt 2>/dev/null
             for f in /tmp/live/stuck-*.txt; do [ -f "$f" ] && { echo "---- stuck"; sed -n 1,90p "$f" | cut -c1-200; }; done
             echo "---- crash reports"; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
-            for f in ~/Library/Logs/DiagnosticReports/Oye*; do [ -f "$f" ] && sed -n 1,60p "$f" | cut -c1-220; done
+            for f in ~/Library/Logs/DiagnosticReports/Oye*; do [ -f "$f" ] && python3 scripts/crash.py "$f"; done
             ls -la /tmp/live
           } > /tmp/live.log 2>&1
           cat /tmp/live.log
