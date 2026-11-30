@@ -1,5 +1,4 @@
 import AppKit
-import AuthenticationServices
 import Supabase
 import AVFoundation
 import CryptoKit
@@ -53,7 +52,6 @@ final class LiveCheck {
     private func finish() async {
         mark(role.rawValue + "-stopped")
         say("RESULT " + (failures == 0 ? "pass" : "fail (\(failures))"))
-        if role == .ben { await oldSignInProbe() }
         await store.signOff(timeout: 3)
         exit(failures == 0 ? 0 : 1)
     }
@@ -78,24 +76,6 @@ final class LiveCheck {
         say("NOTE sign-in window: was open \(opened), answer \(answer ?? "none")")
     }
 
-    /// The way sign-in was done up to 0.1.30, run last of all to see whether it is what crashed.
-    private func oldSignInProbe() async {
-        let held = HeldSession()
-        Task {
-            do {
-                _ = try await store.client.auth.signInWithOAuth(provider: .apple, redirectTo: URL(string: "oye://signed-in")!, scopes: "name email") { session in
-                    session.prefersEphemeralWebBrowserSession = true
-                    held.session = session
-                }
-                say("NOTE old sign-in: came back signed in")
-            } catch { say("NOTE old sign-in: survived, \(error)") }
-        }
-        try? await Task.sleep(nanoseconds: 4_000_000_000)
-        say("NOTE old sign-in: closing its window")
-        held.session?.cancel()
-        try? await Task.sleep(nanoseconds: 4_000_000_000)
-    }
-
     // MARK: Ana
 
     private func ana() async {
@@ -109,6 +89,19 @@ final class LiveCheck {
         guard await check("Ben appears on Ana's Mac when he joins", within: 120, fast: 8, since: "ben-joined", { store.people.count == 1 }),
               let ben = store.people.first else { return }
         expect("He's called Ben and shows as here", ben.name == "Ben" && ben.isHere(now: Date()), "name \(ben.name), last seen \(String(describing: ben.lastSeen))")
+
+        // Her photo: chosen on her Mac, seen on his.
+        if let picture = Resources.folder("Demo")?.appendingPathComponent("ines.jpg") {
+            let began = Date()
+            if await store.setPhoto(picture) {
+                pass("Ana chooses a photo and it saves", Date().timeIntervalSince(began))
+                expect("Her own face shows it", store.me.flatMap { store.photo(for: $0) } != nil, "no photo for herself")
+                mark("ana-photo", store.me?.id.uuidString.lowercased() ?? "")
+            } else {
+                fail("Ana chooses a photo and it saves", store.notice ?? "no reason given")
+                mark("ana-photo", "")
+            }
+        }
 
         // Texting, and the read receipt.
         let hello = "Did the deck go out?"
@@ -193,23 +186,28 @@ final class LiveCheck {
             }
         }
 
-        // Hold to talk, without the microphone: the line itself.
+        // Hold to talk, as the button does it: the line opens, the microphone goes on, and what
+        // was said is kept in the thread when she lets go.
         mark("ana-talk")
-        do {
-            let began = Date()
-            try await store.openLine(to: ben.id)
-            pass("Ana opens the voice line to Ben", Date().timeIntervalSince(began))
-        } catch {
-            fail("Ana opens the voice line to Ben", String(describing: error).prefix(300).description)
+        store.notice = nil
+        store.startTalking(to: ben.id)
+        if await check("Ana holds to talk and the line opens to Ben", within: 60, alone: true, { store.line.isConnected }) {
+            await check("Ana's Mac sees Ben on the line", within: 40, { store.line.others == 1 })
+            await check("Ana's microphone goes live on the line", within: 20, alone: true, { store.line.isTalking })
+            _ = await waitMark("ben-on-line", 45)
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            store.stopTalking()
+            await check("Letting go turns the microphone off", within: 15, alone: true, { !store.line.isTalking })
+            await check("What Ana said is kept in her thread, marked as said live", within: 60, alone: true, {
+                thread(ben.id).contains { $0.sender != ben.id && $0.isSaidLive }
+            })
+            mark("ana-said")
+        } else {
+            say("NOTE hold to talk: " + (store.notice ?? "no reason given"))
         }
-        await check("Ana's Mac sees Ben on the line", within: 40, { store.line.isConnected && store.line.others == 1 })
-        // Her microphone actually going on the line, as when the button is held.
-        store.line.setTalking(true)
-        await check("Ana's microphone goes live on the line", within: 20, alone: true, { store.line.isTalking })
-        _ = await waitMark("ben-on-line", 45)
         mark("ana-hung-up")
         await store.line.leave()
-        _ = await waitMark("ben-line-closed", 40)
+        _ = await waitMark("ben-line-closed", 60)
 
         // Showing a screen, for real: record it, send it live, and let it go as a video at the end.
         // Only where this machine lets Oye capture its screen.
@@ -230,9 +228,15 @@ final class LiveCheck {
             mark("ana-show-stop")
             began = Date()
             store.stopRecording()
-            await check("When Ana stops, the recording is sent by itself", within: 120, alone: true, {
-                thread(ben.id).contains { $0.sender != ben.id && $0.kind == .screen } && store.capture.isIdle
-            })
+            func waiting() -> Bool { if case .review = store.capture.phase { return true } else { return false } }
+            if await check("When Ana stops, it waits for her to send or discard", within: 60, alone: true, { waiting() }) {
+                expect("Nothing has been sent yet", !thread(ben.id).contains { $0.sender != ben.id && $0.kind == .screen }, "a screen recording is already in the thread")
+                mark("ana-show-sent")
+                store.sendRecording()
+                await check("She presses Send and it goes", within: 120, alone: true, {
+                    thread(ben.id).contains { $0.sender != ben.id && $0.kind == .screen } && store.capture.isIdle
+                })
+            }
         } else {
             skip("Ana starts showing her screen (a real screen recording)", store.notice ?? "this machine didn't let Oye capture the screen in 25 seconds")
             mark("ana-show", "skipped")
@@ -369,11 +373,28 @@ final class LiveCheck {
             skip("Ben's screen recording uploads", "couldn't make a video file on this machine")
         }
 
+        // Ana's photo: on this Mac for Ben, and not for someone who isn't signed in.
+        if let id = await waitMark("ana-photo", 60)?.text, !id.isEmpty {
+            await store.refreshFaces(force: true)
+            expect("Ana's photo shows on Ben's Mac", store.photo(for: ana) != nil, "no photo came down")
+            if let url = URL(string: Invite.site + "/api/face/" + id),
+               let (_, response) = try? await URLSession.shared.data(from: url) {
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                expect("Without a sign-in, her photo can't be fetched", status == 401, "status \(status)")
+            }
+        }
+
         // Ana starts talking: this Mac should join her line by itself.
         if await check("Ben's Mac joins the line when Ana starts talking", within: 150, fast: 12, since: "ana-talk", {
             store.hearing == ana.id && store.line.isConnected && store.line.others == 1
         }) {
+            await check("Ana's voice comes in on Ben's Mac", within: 40, { store.line.hearsVoice })
             mark("ben-on-line")
+            if await waitMark("ana-said", 90) != nil {
+                await check("What Ana said arrives in Ben's thread, marked as said live", within: 60, {
+                    thread(ana.id).contains { $0.sender == ana.id && $0.isSaidLive }
+                })
+            }
             await check("Ben's Mac leaves the line when Ana hangs up", within: 40, fast: 8, since: "ana-hung-up", {
                 store.hearing == nil && !store.line.isOpen
             })
@@ -392,6 +413,7 @@ final class LiveCheck {
                 mark("ben-watching")
                 await check("Ben's Mac closes the show when Ana stops", within: 120, fast: 10, since: "ana-show-stop", { store.showFrom == nil })
                 func shown() -> Message? { thread(ana.id).first { $0.sender == ana.id && $0.kind == .screen } }
+                _ = await waitMark("ana-show-sent", 90)
                 if await check("The recording arrives in Ben's thread", within: 150, { shown() != nil }), let video = shown() {
                     if let file = await store.file(for: video) {
                         await playable(file, video: true, step: "It plays on Ben's Mac")
@@ -657,5 +679,3 @@ final class LiveCheck {
         return writer.status == .completed
     }
 }
-
-private final class HeldSession: @unchecked Sendable { var session: ASWebAuthenticationSession? }

@@ -4,7 +4,7 @@ import OyeCore
 /// The icons from the designs, drawn from the same paths (an 18-point box unless said otherwise).
 struct Icon: View {
     enum Kind {
-        case mic, clip, wave, file, play, camera, screen, stop, close
+        case mic, clip, wave, file, play, camera, screen, stop, close, trash, send, photo, link
 
         var path: String {
             switch self {
@@ -17,6 +17,22 @@ struct Icon: View {
             case .screen: return "M2.5 3h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM6 16h6M9 13v3"
             case .stop: return "M5 4h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"
             case .close: return "M5 5l8 8M13 5l-8 8"
+            case .trash, .send, .photo, .link: return ""
+            }
+        }
+
+        /// The filled icons are Apple's own symbols, so they match the rest of the Mac.
+        var symbol: String? {
+            switch self {
+            case .mic: return "mic.fill"
+            case .camera: return "video.fill"
+            case .clip, .file: return "doc.fill"
+            case .wave: return "waveform"
+            case .trash: return "trash.fill"
+            case .send: return "arrow.up"
+            case .photo: return "camera.fill"
+            case .link: return "link"
+            default: return nil
             }
         }
 
@@ -37,7 +53,12 @@ struct Icon: View {
         let side = size ?? kind.box
         let shape = IconShape(d: kind.path, box: kind.box)
         Group {
-            if kind == .play || kind == .stop {
+            if let symbol = kind.symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: side * 0.86, weight: kind == .send || kind == .wave || kind == .link ? .bold : .regular))
+            } else if kind == .screen {
+                ScreenGlyph().fill()
+            } else if kind == .play || kind == .stop {
                 shape.fill()
             } else {
                 shape.stroke(style: StrokeStyle(lineWidth: kind.stroke * side / kind.box, lineCap: .round, lineJoin: .round))
@@ -63,6 +84,20 @@ private struct IconShape: Shape {
             }
             if run.closed { path.closeSubpath() }
         }
+        return path
+    }
+}
+
+/// A filled screen on its stand, in an 18-point box.
+private struct ScreenGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let k = min(rect.width, rect.height) / 18
+        func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat) -> Path {
+            Path(roundedRect: CGRect(x: rect.minX + x * k, y: rect.minY + y * k, width: w * k, height: h * k), cornerRadius: radius * k, style: .continuous)
+        }
+        var path = r(1.2, 2.4, 15.6, 10.4, 2.2)
+        path.addPath(r(7.6, 12.6, 2.8, 2.4, 0))
+        path.addPath(r(4.9, 14.7, 8.2, 1.6, 0.8))
         return path
     }
 }

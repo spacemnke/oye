@@ -62,6 +62,33 @@ enum Avatar {
         return image
     }
 
+    /// Your own face, at the end of the row and a little apart from it: it opens Oye's panel.
+    /// Before you've signed in there's nobody to draw, so it's an empty dashed circle.
+    static func selfImage(_ me: Person?, photo: NSImage?, ringed: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 28, height: FaceStrip.height), flipped: false) { _ in
+            let side = ringed ? FaceStrip.openFace : FaceStrip.face
+            let rect = NSRect(x: (28 - side) / 2, y: (FaceStrip.height - side) / 2, width: side, height: side)
+            if let me {
+                Avatar.draw(me, photo: photo, in: rect)
+            } else {
+                NSColor.labelColor.withAlphaComponent(0.7).setStroke()
+                let empty = NSBezierPath(ovalIn: rect.insetBy(dx: 0.6, dy: 0.6))
+                empty.lineWidth = 1.2
+                empty.setLineDash([2.4, 2.2], count: 2, phase: 0)
+                empty.stroke()
+            }
+            if ringed {
+                NSColor.labelColor.setStroke()
+                let ring = NSBezierPath(ovalIn: rect.insetBy(dx: -1.1, dy: -1.1))
+                ring.lineWidth = 1.1
+                ring.stroke()
+            }
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
     /// Oye's own menu bar icon: a ring with a dot beside it. A template, so macOS tints it.
     static func homeImage() -> NSImage {
         let image = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
@@ -82,9 +109,9 @@ enum Avatar {
 /// larger inside a ring. One image, so the faces can overlap; `frames` says where each one is.
 struct FaceStrip {
     static let height: CGFloat = 24
-    static let face: CGFloat = 16
-    static let openFace: CGFloat = 19
-    static let overlap: CGFloat = 3
+    static let face: CGFloat = 19
+    static let openFace: CGFloat = 20.5
+    static let overlap: CGFloat = 4
     static let pad: CGFloat = 5
 
     /// More people than this and the rest go behind "+N".
@@ -152,14 +179,14 @@ struct FaceStrip {
                 context.compositingOperation = .destinationOut
                 NSColor.black.setFill()
                 let ringed = isOpen || live(person)
-                NSBezierPath(ovalIn: rect.insetBy(dx: ringed ? -2.0 : -1.0, dy: ringed ? -2.0 : -1.0)).fill()
+                NSBezierPath(ovalIn: rect.insetBy(dx: ringed ? -1.6 : -1.0, dy: ringed ? -1.6 : -1.0)).fill()
                 context.compositingOperation = .sourceOver
                 if isOpen || live(person) {
                     // The ring around the open face, in the menu bar's own text colour. Indigo
                     // while a line is live with them.
                     (live(person) ? Theme.accentNS : NSColor.labelColor).setStroke()
-                    let ring = NSBezierPath(ovalIn: rect.insetBy(dx: -1.4, dy: -1.4))
-                    ring.lineWidth = 1.2
+                    let ring = NSBezierPath(ovalIn: rect.insetBy(dx: -1.1, dy: -1.1))
+                    ring.lineWidth = 1.1
                     ring.stroke()
                 }
                 Avatar.draw(person, photo: photo(person), in: rect, alpha: here(person) || isOpen ? 1 : 0.45)
@@ -178,7 +205,7 @@ struct FaceStrip {
                 NSBezierPath(roundedRect: chip, xRadius: chip.height / 2, yRadius: chip.height / 2).fill()
                 let text = "+\(self.more)" as NSString
                 let attributes: [NSAttributedString.Key: Any] = [
-                    .font: Theme.nsFont(8.5, .semibold),
+                    .font: Theme.nsFont(9.5, .semibold),
                     .foregroundColor: NSColor.labelColor
                 ]
                 let size = text.size(withAttributes: attributes)

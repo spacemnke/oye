@@ -42,6 +42,10 @@ async function route(request, env) {
   if (path === "/api/upload/part" && method === "PUT") return uploadPart(request, env, url);
   if (path === "/api/upload/finish" && method === "POST") return finishUpload(request, env);
   if (path === "/api/file" && method === "GET") return privateFile(request, env, url);
+  if (path === "/api/face" && method === "PUT") return putFace(request, env);
+  if (path === "/api/face" && method === "DELETE") return dropFace(request, env);
+  const faceOf = path.match(/^\/api\/face\/([0-9a-f-]{36})$/);
+  if (faceOf && method === "GET") return face(request, env, faceOf[1]);
 
   const share = path.match(/^\/f\/([A-Za-z0-9_-]{20,64})(\/download|\/report)?$/);
   if (share) {
@@ -217,6 +221,47 @@ async function privateFile(request, env, url) {
 }
 
 /** The object, unless it's gone or past its three days (then it's deleted here and now). */
+// MARK: Faces
+
+/** The most a face photo can weigh. The app sends a small square JPEG. */
+const FACE = 400 * 1024;
+
+/** Your own photo, the one your people see beside your name. It replaces the last one. */
+async function putFace(request, env) {
+  const who = await whoIs(request, env);
+  if (!who) return json({ error: "Sign in first" }, 401);
+  const length = Number(request.headers.get("Content-Length"));
+  if (!request.body || !Number.isFinite(length) || length <= 0 || length > FACE) return json({ error: "Too big" }, 413);
+  const bytes = await request.arrayBuffer();
+  const head = new Uint8Array(bytes.slice(0, 3));
+  // A JPEG and nothing else.
+  if (bytes.byteLength > FACE || head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return json({ error: "Not a photo" }, 400);
+  const object = await env.FILES.put("faces/" + who.id, bytes, { httpMetadata: { contentType: "image/jpeg" } });
+  return json({ etag: object.httpEtag });
+}
+
+async function dropFace(request, env) {
+  const who = await whoIs(request, env);
+  if (!who) return json({ error: "Sign in first" }, 401);
+  await env.FILES.delete("faces/" + who.id);
+  return json({ ok: true });
+}
+
+/** Someone's photo, for themselves and for the people they're linked with. 404 when they have none. */
+async function face(request, env, id) {
+  const who = await whoIs(request, env);
+  if (!who) return json({ error: "Sign in first" }, 401);
+  if (id !== who.id) {
+    const seen = await rows(env, who, "oye_people?select=id&id=eq." + id);
+    if (seen.length === 0) return json({ error: "Not one of your people" }, 403);
+  }
+  const have = (request.headers.get("If-None-Match") || "").replace(/"/g, "");
+  const object = await env.FILES.get("faces/" + id, have ? { onlyIf: { etagDoesNotMatch: have } } : undefined);
+  if (!object) return json({ error: "No photo" }, 404);
+  if (!object.body) return new Response(null, { status: 304, headers: { ETag: object.httpEtag } });
+  return new Response(object.body, { headers: { "Content-Type": "image/jpeg", ETag: object.httpEtag, "Cache-Control": "private, no-cache" } });
+}
+
 async function fresh(env, key, headOnly = false) {
   const object = headOnly ? await env.FILES.head(key) : await env.FILES.get(key);
   if (!object) return null;

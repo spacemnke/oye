@@ -73,6 +73,15 @@ struct ChatView: View {
                 if showingThem {
                     Spacer(minLength: 0)
                     LivePill()
+                } else if mine, case .review(let kind, let seconds) = store.capture.phase {
+                    // What you're about to send, and how long it is.
+                    Spacer(minLength: 0)
+                    HStack(spacing: 8) {
+                        Icon(kind: kind == .voice ? .mic : kind == .screen ? .screen : .camera)
+                        Text(kind == .voice ? "Voice" : kind == .screen ? "Screen" : "Video").font(Theme.font(15, .semibold))
+                        Text(Labels.time(seconds)).font(Theme.font(15)).monospacedDigit().foregroundStyle(Theme.muted)
+                    }
+                    .foregroundStyle(Theme.ink)
                 }
             } else {
                 Text("No longer in your menu bar")
@@ -219,8 +228,8 @@ struct ChatView: View {
     private var showing: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(store.watchedLive
-                 ? "\(firstName) can see your screen and hear you. When you stop, it's sent as a video."
-                 : "\(firstName) has been asked to watch. Either way, when you stop it's sent as a video.")
+                 ? "\(firstName) can see your screen and hear you. When you stop, you choose whether to send it as a video."
+                 : "\(firstName) has been asked to watch. When you stop, you choose whether to send it as a video.")
                 .font(Theme.font(14))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -302,31 +311,26 @@ struct ChatView: View {
         }
     }
 
-    /// Recorded: play it back, then send it or throw it away.
+    /// Recorded: play it back, then send it or throw it away. Nothing goes until you say so.
     private func review(_ kind: Capture.Kind, seconds: Double) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             if kind == .voice {
-                HStack(spacing: 10) {
+                HStack(spacing: 16) {
                     Button { toggleReview() } label: {
-                        Icon(kind: .play)
+                        Icon(kind: .play, size: 16)
                             .foregroundStyle(.white)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 52, height: 52)
                             .background(Circle().fill(Theme.ink))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Play the voice note")
-                    VoiceBars()
+                    ReviewBars()
                     Spacer(minLength: 0)
-                    Text(Labels.time(seconds))
-                        .font(Theme.font(16))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.muted)
                 }
-                .padding(.leading, 8)
-                .padding(.trailing, 20)
-                .frame(height: 52)
-                .background(Capsule().fill(Color.white))
-                .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.line, lineWidth: 1))
             } else {
                 Group {
                     if let reviewPlayer {
@@ -336,26 +340,32 @@ struct ChatView: View {
                     }
                 }
                 .frame(height: 279)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            HStack(spacing: 8) {
-                Button { store.discardRecording() } label: {
-                    Text("Discard")
-                        .font(Theme.font(16, .semibold))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 24)
-                        .frame(height: 52)
-                        .background(Capsule().fill(Color.white))
-                        .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+            HStack(spacing: 10) {
+                Button { store.sendRecording() } label: {
+                    HStack(spacing: 8) {
+                        Icon(kind: .send, size: 16)
+                        Text(store.sending ? "Sending" : "Send").font(Theme.font(16, .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(Capsule().fill(Theme.ink))
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                Button { store.sendRecording() } label: {
-                    Text(store.sending ? "Sending" : "Send to \(firstName)")
-                        .font(Theme.font(16, .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Capsule().fill(Theme.ink))
+                Button { store.discardRecording() } label: {
+                    HStack(spacing: 8) {
+                        Icon(kind: .trash, size: 16)
+                        Text("Discard").font(Theme.font(16, .semibold))
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 22)
+                    .frame(height: 52)
+                    .background(Capsule().fill(Color.white))
+                    .overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -436,14 +446,30 @@ private struct HoldToTalk: View {
 
 /// The waveform of a voice note, as in the designs.
 struct VoiceBars: View {
+    var colour: Color = Theme.ink
     private static let bars: [CGFloat] = [6, 12, 18, 9, 14, 20, 11, 7, 15, 10, 17, 8, 13, 6]
 
     var body: some View {
         HStack(spacing: 3) {
             ForEach(Array(Self.bars.enumerated()), id: \.offset) { _, tall in
-                RoundedRectangle(cornerRadius: 2).fill(Theme.ink).frame(width: 3, height: tall)
+                RoundedRectangle(cornerRadius: 2).fill(colour).frame(width: 3, height: tall)
             }
         }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The longer waveform shown while you decide whether to send a voice note.
+struct ReviewBars: View {
+    private static let bars: [CGFloat] = [10, 18, 30, 14, 24, 38, 20, 12, 28, 16, 34, 22, 10, 26, 40, 18, 12, 30, 20, 14, 24, 36, 16, 10, 22, 28, 14, 18, 32, 12]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(Self.bars.enumerated()), id: \.offset) { _, tall in
+                RoundedRectangle(cornerRadius: 2).fill(Theme.ink).frame(width: 4, height: tall)
+            }
+        }
+        .frame(height: 44)
         .accessibilityHidden(true)
     }
 }
@@ -581,24 +607,38 @@ private struct Bubble: View {
             .buttonStyle(.plain)
             .help("Save to Downloads")
         case .voice:
+            // Said over hold to talk: yours is indigo like your texts, and says so.
+            let live = message.isSaidLive
+            let tinted = live && mine
             HStack(spacing: 10) {
                 Button { store.toggleVoice(message) } label: {
                     Icon(kind: store.playing == message.id ? .stop : .play, size: 14)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(tinted ? Theme.accent : .white)
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Theme.ink))
+                        .background(Circle().fill(tinted ? Color.white : Theme.ink))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(store.playing == message.id ? "Stop" : "Play voice note")
-                VoiceBars()
-                Text(Labels.time(message.seconds ?? 0))
-                    .font(Theme.font(12))
-                    .foregroundStyle(Theme.muted)
+                .accessibilityLabel(store.playing == message.id ? "Stop" : live ? "Play what was said" : "Play voice note")
+                if live {
+                    VStack(alignment: .leading, spacing: 5) {
+                        VoiceBars(colour: tinted ? .white : Theme.ink)
+                        Text("Said live · " + Labels.time(message.seconds ?? 0))
+                            .font(Theme.font(12))
+                            .monospacedDigit()
+                            .foregroundStyle(tinted ? Color.white.opacity(0.8) : Theme.muted)
+                    }
+                } else {
+                    VoiceBars()
+                    Text(Labels.time(message.seconds ?? 0))
+                        .font(Theme.font(12))
+                        .foregroundStyle(Theme.muted)
+                }
             }
-            .padding(.horizontal, 12)
+            .padding(.leading, 10)
+            .padding(.trailing, 14)
             .padding(.vertical, 10)
-            .background(shape.fill(Color.white))
-            .overlay(shape.stroke(Theme.line, lineWidth: 1))
+            .background(shape.fill(tinted ? Theme.accent : Color.white))
+            .overlay(shape.stroke(tinted ? Color.clear : Theme.line, lineWidth: 1))
         case .video, .screen:
             Group {
                 if let player {

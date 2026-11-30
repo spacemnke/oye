@@ -152,12 +152,7 @@ struct PingView: View {
         }
         .padding(16)
         .frame(width: 330)
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Theme.soft)
-                .shadow(color: Theme.ink.opacity(0.16), radius: 30, x: 0, y: 24)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        .background(PanelBack(radius: 28, shadow: 0.16))
         .padding(.horizontal, Theme.shadowRoom)
         .padding(.bottom, Theme.shadowRoom + 30)
         .padding(.top, 4)
@@ -235,7 +230,7 @@ struct ShowView: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
         }
-        .background(Theme.soft)
+        .background(ZStack { Frost(); Theme.soft.opacity(0.55) }.ignoresSafeArea())
         .environment(\.colorScheme, .light)
     }
 }
@@ -274,7 +269,9 @@ final class ShowWindow: NSObject, NSWindowDelegate {
         window.level = .floating
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: .aqua)
-        window.backgroundColor = NSColor(srgbRed: 0xF3 / 255, green: 0xF1 / 255, blue: 0xEE / 255, alpha: 1)
+        // Frosted like the panels: the material is the window's own background.
+        window.isOpaque = false
+        window.backgroundColor = .clear
         window.delegate = self
         window.center()
         // Next time it opens where you left it.

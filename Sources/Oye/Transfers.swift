@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Supabase
 import OyeCore
 
@@ -165,5 +166,123 @@ extension Store {
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: target)
         try FileManager.default.moveItem(at: arrived, to: target)
+    }
+}
+
+// MARK: Faces
+
+/// Your photo and your people's: small square pictures kept on the file server and on this Mac.
+extension Store {
+    private static var facesFolder: URL {
+        let folder = Prefs.folder("Faces", in: .applicationSupportDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private static func faceFile(_ id: UUID) -> URL { facesFolder.appendingPathComponent(id.uuidString.lowercased() + ".jpg") }
+    private static func faceKey(_ id: UUID) -> String { "oye.face." + id.uuidString.lowercased() }
+
+    /// Asks the server for anyone's photo that's new or changed. Not more than every two minutes
+    /// unless forced; what's already on this Mac shows straight away.
+    func refreshFaces(force: Bool = false) async {
+        guard !Self.isDemo, let me else { return }
+        let everyone = [me] + people
+        var changed = false
+        for person in everyone where photos[person.id] == nil {
+            if let saved = NSImage(contentsOf: Self.faceFile(person.id)) {
+                photos[person.id] = saved
+                changed = true
+            }
+        }
+        if changed { objectWillChange.send() }
+        guard force || Date().timeIntervalSince(facesChecked) > 120 else { return }
+        facesChecked = Date()
+        for person in everyone {
+            guard var request = try? await signed(Self.serverURL("api/face/" + person.id.uuidString.lowercased()), method: "GET") else { return }
+            if photos[person.id] != nil, let have = Prefs.store.string(forKey: Self.faceKey(person.id)) {
+                request.setValue(have, forHTTPHeaderField: "If-None-Match")
+            }
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  let http = response as? HTTPURLResponse else { continue }
+            if http.statusCode == 200, let image = NSImage(data: data) {
+                try? data.write(to: Self.faceFile(person.id))
+                Prefs.store.set(http.value(forHTTPHeaderField: "ETag"), forKey: Self.faceKey(person.id))
+                photos[person.id] = image
+                objectWillChange.send()
+            } else if http.statusCode == 404, photos[person.id] != nil {
+                forgetFace(person.id)
+            }
+        }
+    }
+
+    private func forgetFace(_ id: UUID) {
+        try? FileManager.default.removeItem(at: Self.faceFile(id))
+        Prefs.store.removeObject(forKey: Self.faceKey(id))
+        photos[id] = nil
+        objectWillChange.send()
+    }
+
+    /// Asks which picture to use as your photo.
+    func choosePhoto() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.prompt = "Use photo"
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await setPhoto(url) }
+    }
+
+    /// Makes the picture a small square and puts it on the server for your people. True if it went.
+    @discardableResult
+    func setPhoto(_ url: URL) async -> Bool {
+        guard let me, !Self.isDemo, !savingPhoto else { return false }
+        guard let image = NSImage(contentsOf: url), let data = Self.squareJPEG(image, side: 320) else {
+            notice = "That file isn't a picture Oye can use."
+            return false
+        }
+        savingPhoto = true
+        defer { savingPhoto = false }
+        do {
+            var request = try await signed(Self.serverURL("api/face"), method: "PUT")
+            request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+            let (body, response) = try await URLSession.shared.upload(for: request, from: data)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw FileProblem.refused((response as? HTTPURLResponse)?.statusCode ?? 0) }
+            struct Saved: Decodable { let etag: String }
+            try? data.write(to: Self.faceFile(me.id))
+            Prefs.store.set((try? JSONDecoder().decode(Saved.self, from: body))?.etag, forKey: Self.faceKey(me.id))
+            photos[me.id] = NSImage(data: data)
+            objectWillChange.send()
+            return true
+        } catch {
+            notice = "Your photo didn't save. Try again."
+            return false
+        }
+    }
+
+    /// Back to your initials on a colour.
+    func removePhoto() {
+        guard let me, !Self.isDemo else { return }
+        forgetFace(me.id)
+        Task {
+            guard let request = try? await signed(Self.serverURL("api/face"), method: "DELETE") else { return }
+            _ = try? await URLSession.shared.data(for: request)
+        }
+    }
+
+    /// The middle square of a picture, scaled down, as a JPEG.
+    static func squareJPEG(_ image: NSImage, side: Int) -> Data? {
+        guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let short = min(source.width, source.height)
+        guard short > 0,
+              let cropped = source.cropping(to: CGRect(x: (source.width - short) / 2, y: (source.height - short) / 2, width: short, height: short)),
+              let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(cropped, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let small = context.makeImage() else { return nil }
+        return NSBitmapImageRep(cgImage: small).representation(using: .jpeg, properties: [.compressionFactor: 0.82])
     }
 }

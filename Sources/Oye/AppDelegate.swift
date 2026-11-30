@@ -121,6 +121,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.store.needsSignIn = true
             Shots.save(HomeView(store: self.store), to: dir.appendingPathComponent("signin.png"))
             self.store.needsSignIn = false
+            note("drawing your photo and the tray")
+            Shots.save(HomeView(store: self.store, page: .photo), to: dir.appendingPathComponent("photo.png"))
+            if let faces = self.faces {
+                Shots.save(faces.trayPicture(for: open), to: dir.appendingPathComponent("tray.png"))
+                Shots.save(faces.trayPicture(for: nil), to: dir.appendingPathComponent("tray-anyone.png"))
+            }
             note("drawing home")
             Shots.save(HomeView(store: self.store), to: dir.appendingPathComponent("home.png"))
             note("done")

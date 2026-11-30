@@ -86,6 +86,9 @@ final class Store: ObservableObject {
     // Hold to talk (the doing is in Talk.swift).
     /// Who you're talking to right now, while you hold.
     @Published var talkingTo: UUID?
+    /// Records what you say over hold to talk, so it can be kept in the thread.
+    var liveVoice: AVAudioRecorder?
+    var liveVoiceBegan: Date?
     /// Whose line you're on, listening.
     @Published var hearing: UUID?
     let line = TalkLine()
@@ -342,6 +345,7 @@ final class Store: ObservableObject {
         let known = Set(people.map(\.id))
         people = rows.map(\.person).filter { $0.id != me.id }.sorted { $0.name.lowercased() < $1.name.lowercased() }
         for gone in known.subtracting(people.map(\.id)) { conversations.forget(gone) }
+        Task { await refreshFaces() }
     }
 
     private func loadMessages() async throws {
@@ -427,10 +431,13 @@ final class Store: ObservableObject {
 
     // MARK: Photos
 
-    private var photos: [UUID: NSImage] = [:]
+    var photos: [UUID: NSImage] = [:]
+    /// When the server was last asked whether anyone's photo changed.
+    var facesChecked = Date.distantPast
+    /// Your own photo is on its way up.
+    @Published var savingPhoto = false
 
-    /// Their face photo, if they have one. Real people get photos with file drops; until then
-    /// only demo mode's placeholder people have them.
+    /// Their face photo, if they've chosen one; otherwise they're a coloured circle with initials.
     func photo(for person: Person) -> NSImage? { photos[person.id] }
 
     // MARK: Demo

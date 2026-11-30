@@ -75,7 +75,19 @@ final class TalkLine {
     /// Hold to talk: the microphone goes live only while this is on.
     func setTalking(_ on: Bool) {
         guard room != nil else { return }
-        Task { await setMicrophone(on) }
+        // One after another: a quick press and release must end with the microphone off.
+        let before = micWork
+        micWork = Task { [weak self] in
+            await before?.value
+            await self?.setMicrophone(on)
+        }
+    }
+
+    private var micWork: Task<Void, Never>?
+
+    /// The other person's voice is coming in on this line.
+    var hearsVoice: Bool {
+        theirTracks.contains { $0.kind == .audio && $0.isSubscribed && !$0.isMuted }
     }
 
     /// Your microphone is on the line and open.
@@ -219,6 +231,7 @@ extension Store {
                 // You may have let go while it connected.
                 if talkingTo == id {
                     line.setTalking(true)
+                    keepWhatIsSaid()
                 } else {
                     hangUpSoon()
                 }
@@ -239,10 +252,49 @@ extension Store {
     /// You let go.
     func stopTalking() {
         guard talkingTo != nil else { return }
+        let was = Self.isDemo ? nil : talkingTo
         talkingTo = nil
         if Self.isDemo { return }
         line.setTalking(false)
         hangUpSoon()
+        if let id = was { sendWhatWasSaid(to: id) }
+    }
+
+    /// While you hold, your voice is also written to a file on this Mac.
+    private func keepWhatIsSaid() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("oye-live-" + UUID().uuidString.lowercased() + ".m4a")
+        let settings: [String: Any] = [
+            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+            AVSampleRateKey: 44_100,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+        ]
+        guard let recorder = try? AVAudioRecorder(url: url, settings: settings), recorder.record() else { return }
+        liveVoice = recorder
+        liveVoiceBegan = Date()
+    }
+
+    /// You let go: they heard it live, and it also lands in the thread to be heard again.
+    /// A tap too short to say anything leaves nothing behind.
+    private func sendWhatWasSaid(to id: UUID) {
+        guard let recorder = liveVoice, let began = liveVoiceBegan else { return }
+        liveVoice = nil
+        liveVoiceBegan = nil
+        let seconds = Date().timeIntervalSince(began)
+        let file = recorder.url
+        recorder.stop()
+        guard seconds >= 1 else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        Task {
+            do {
+                try await upload(file, kind: .voice, name: Message.saidLive, seconds: seconds, contentType: "audio/mp4", to: id)
+            } catch {
+                notice = "What you said was heard, but couldn't be kept in the thread."
+            }
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     /// Someone started talking to you: join their line to listen. Not on do not disturb.

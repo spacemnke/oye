@@ -47,8 +47,7 @@ extension Store {
         guard capture.recording != nil, !stoppingCapture else { return }
         stoppingCapture = true
         captureWatch?.cancel()
-        let wasScreen = capture.recording == .screen
-        if wasScreen { endLive() }
+        if capture.recording == .screen { endLive() }
         Task {
             defer { stoppingCapture = false }
             let url = Self.isDemo ? nil : await recorder.stop()
@@ -57,9 +56,8 @@ extension Store {
                 capture.clear()
                 notice = "That recording didn't work. Try again."
             } else if kept {
+                // Nothing goes anywhere until you say so, even if they watched it being made.
                 recorded = url
-                // They may have been watching it, so there's nothing to look over: it goes.
-                if wasScreen, !Self.isDemo { sendRecording() }
             } else if let url {
                 try? FileManager.default.removeItem(at: url)
             }

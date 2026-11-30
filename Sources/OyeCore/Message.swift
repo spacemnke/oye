@@ -32,6 +32,10 @@ public struct Message: Identifiable, Equatable, Sendable {
         self.readAt = readAt
     }
 
+    /// What a voice message is called when it was said over hold to talk: heard live, and kept.
+    public static let saidLive = "Said live"
+    public var isSaidLive: Bool { kind == .voice && fileName == Self.saidLive }
+
     /// The other person in this message, from `me`'s side.
     public func other(than me: UUID) -> UUID { sender == me ? recipient : sender }
 }

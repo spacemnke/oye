@@ -3,8 +3,8 @@ import SwiftUI
 import Combine
 import OyeCore
 
-/// The menu bar: the row of faces (one item, so they can overlap as designed) and Oye's own icon.
-/// Clicking a face opens its panel underneath.
+/// The menu bar: the row of faces (one item, so they can overlap as designed) and, a little apart
+/// at the end, your own. Clicking a face opens its panel underneath; yours opens Oye's.
 @MainActor
 final class FaceBar: NSObject, NSWindowDelegate {
     private let store: Store
@@ -27,20 +27,23 @@ final class FaceBar: NSObject, NSWindowDelegate {
     }
 
     func install() {
-        // Oye's icon is made first so it sits to the right of the faces.
-        let home = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        home.button?.image = Avatar.homeImage()
+        // Your own face is made first so it sits to the right of the others.
+        let home = NSStatusBar.system.statusItem(withLength: 28)
+        home.button?.image = Avatar.selfImage(nil, photo: nil, ringed: false)
         home.button?.toolTip = "Oye"
         home.button?.setAccessibilityLabel("Oye")
         home.button?.target = self
         home.button?.action = #selector(homeClicked(_:))
         self.home = home
         restHome()
-        // A file dropped on Oye's own icon becomes a link for anyone.
+        // A file dropped on your own face becomes a link for anyone.
         if let button = home.button {
             let catcher = DropCatcher(frame: button.bounds)
             catcher.autoresizingMask = [.width, .height]
-            catcher.dropped = { [weak self] urls, _ in self?.droppedOnHome(urls) }
+            catcher.dropped = { [weak self] urls, _ in
+                self?.closeTray()
+                self?.droppedOnHome(urls)
+            }
             button.addSubview(catcher)
         }
 
@@ -54,7 +57,10 @@ final class FaceBar: NSObject, NSWindowDelegate {
         if let button = strip.button {
             let catcher = DropCatcher(frame: button.bounds)
             catcher.autoresizingMask = [.width, .height]
-            catcher.dropped = { [weak self] urls, x in self?.dropped(urls, at: x) }
+            catcher.dropped = { [weak self] urls, x in
+                self?.closeTray()
+                self?.dropped(urls, at: x)
+            }
             button.addSubview(catcher)
         }
 
@@ -64,6 +70,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &watching)
         refresh()
+        watchDrags()
     }
 
     /// Who has a face in the menu bar right now, and who is behind "+N". `pin` always gets a face.
@@ -77,7 +84,9 @@ final class FaceBar: NSObject, NSWindowDelegate {
                 last: store.conversations.thread(with: person.id).last?.createdAt
             )
         }
-        let strip = FaceStrip(people: split.shown, open: panel == nil ? nil : openPerson, more: split.more.count,
+        var ringed = panel == nil ? nil : openPerson
+        if case .person(let id) = dropTarget { ringed = id }
+        let strip = FaceStrip(people: split.shown, open: ringed, more: split.more.count,
                               moreUnread: split.more.contains { store.unread(from: $0.id) > 0 })
         return (strip, split.more)
     }
@@ -97,6 +106,11 @@ final class FaceBar: NSObject, NSWindowDelegate {
             unread: { store.unread(from: $0.id) > 0 },
             live: { store.talkingTo == $0.id || store.hearing == $0.id || store.showFrom == $0.id || store.showingTo == $0.id }
         )
+        if !screenRecording {
+            let me = store.needsSignIn ? nil : store.me
+            let homeOpen = panel != nil && openPerson == nil && !moreOpen && !pingOpen
+            home?.button?.image = Avatar.selfImage(me, photo: me.flatMap { store.photo(for: $0) }, ringed: homeOpen || dropTarget == .anyone)
+        }
         let waiting = faces.people.filter { store.unread(from: $0.id) > 0 }.map(\.name)
         strip.button?.toolTip = waiting.isEmpty ? "Your people" : "New from " + waiting.joined(separator: ", ")
     }
@@ -113,6 +127,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
             if !screenRecording {
                 screenRecording = true
                 if panel != nil { close() }
+                closeTray()
                 home?.button?.title = ""
                 home?.button?.imagePosition = .imageOnly
                 home?.length = NSStatusItem.variableLength
@@ -129,9 +144,8 @@ final class FaceBar: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Oye's icon as it normally is. The pretend friend's copy says so beside it, to tell the two apart.
+    /// Your face as it normally is. The pretend friend's copy says so beside it, to tell the two apart.
     private func restHome() {
-        home?.button?.image = Avatar.homeImage()
         if Store.isFriendCopy {
             home?.button?.title = " Test friend"
             home?.button?.imagePosition = .imageLeading
@@ -140,9 +154,158 @@ final class FaceBar: NSObject, NSWindowDelegate {
         } else {
             home?.button?.title = ""
             home?.button?.imagePosition = .imageOnly
-            home?.length = NSStatusItem.squareLength
+            home?.length = 28
             home?.button?.toolTip = "Oye"
         }
+        refresh()
+    }
+
+    // MARK: The drop tray
+
+    /// Where a dragged file would land.
+    enum DropTarget: Equatable { case person(UUID), anyone }
+
+    private var dragWatch: Any?
+    /// The drag that last ended, so a finished one isn't taken for a new one.
+    private var dragSeen = NSPasteboard(name: .drag).changeCount
+    private var tray: FloatingPanel?
+    private let trayModel = TrayModel()
+    private var dropTarget: DropTarget?
+
+    /// Watches for files being dragged anywhere on the Mac: bring one near the faces and the tray
+    /// opens under them.
+    private func watchDrags() {
+        dragWatch = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            let ended = event.type == .leftMouseUp
+            Task { @MainActor in
+                if ended { self?.dragEnded() } else { self?.dragMoved() }
+            }
+        }
+    }
+
+    /// The faces and your own, as one rectangle on the screen.
+    private func rowSpan() -> NSRect? {
+        func onScreen(_ button: NSStatusBarButton?) -> NSRect? {
+            guard let button, let window = button.window, window.isVisible else { return nil }
+            return window.convertToScreen(button.convert(button.bounds, to: nil))
+        }
+        guard let mine = onScreen(home?.button) else { return nil }
+        guard strip?.isVisible == true, let theirs = onScreen(strip?.button) else { return mine }
+        return mine.union(theirs)
+    }
+
+    private func dragMoved() {
+        guard store.me != nil, !store.needsSignIn, store.capture.recording != .screen else { return }
+        let board = NSPasteboard(name: .drag)
+        guard board.changeCount != dragSeen, board.types?.contains(.fileURL) == true, let span = rowSpan() else { return }
+        let mouse = NSEvent.mouseLocation
+        if let tray {
+            // Carried well away again: the tray goes.
+            let shown = tray.frame.insetBy(dx: Theme.shadowRoom, dy: 0)
+            if mouse.y < tray.frame.minY + 40 || mouse.x < shown.minX - 120 || mouse.x > shown.maxX + 120 {
+                closeTray()
+            } else {
+                aim(mouse, span: span, tray: shown)
+            }
+            return
+        }
+        // Near the faces: up by the menu bar, within reach of the row.
+        guard mouse.y > span.minY - 70, mouse.x > span.minX - 160, mouse.x < span.maxX + 160 else { return }
+        let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        trayModel.file = files.count > 1 ? "\(files.count) files" : files.first?.lastPathComponent ?? "File"
+        openTray(under: span)
+        if let tray { aim(mouse, span: span, tray: tray.frame.insetBy(dx: Theme.shadowRoom, dy: 0)) }
+    }
+
+    /// Slide left or right and the face above takes the ring. In the menu bar itself it's the face
+    /// you're on; under it, the tray is split into a slice per face, with yours (a link) last.
+    private func aim(_ mouse: NSPoint, span: NSRect, tray shown: NSRect) {
+        let people = faces.people
+        var target: DropTarget = .anyone
+        if mouse.y >= span.minY, let button = strip?.button, let window = button.window, strip?.isVisible == true {
+            let x = button.convert(window.convertPoint(fromScreen: mouse), from: nil).x
+            if x >= 0, x <= button.bounds.width, let person = faces.person(at: x) { target = .person(person.id) }
+        } else if mouse.y < span.minY, !people.isEmpty {
+            let slice = shown.width / CGFloat(people.count + 1)
+            let at = Int(((mouse.x - shown.minX) / slice).rounded(.down))
+            if at < people.count { target = .person(people[max(0, at)].id) }
+        }
+        guard target != dropTarget else { return }
+        dropTarget = target
+        switch target {
+        case .person(let id):
+            let name = store.person(id)?.name.split(separator: " ").first.map(String.init) ?? "them"
+            trayModel.title = "Drop to " + name
+            trayModel.note = ""
+        case .anyone:
+            trayModel.title = "Drop for a link"
+            trayModel.note = "Anyone with the link can download it for 3 days"
+        }
+        refresh()
+    }
+
+    private func openTray(under span: NSRect) {
+        close()
+        let host = NSHostingView(rootView: TrayView(model: trayModel))
+        let size = host.fittingSize
+        let catcher = TrayCatcher(frame: NSRect(origin: .zero, size: size))
+        host.frame = catcher.bounds
+        host.autoresizingMask = [.width, .height]
+        catcher.addSubview(host)
+        catcher.dropped = { [weak self] urls in self?.trayDropped(urls) }
+        let controller = NSViewController()
+        controller.view = catcher
+        let tray = FloatingPanel(contentViewController: controller)
+        var x = span.midX - size.width / 2
+        if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: span.midX, y: span.midY)) }) ?? NSScreen.main {
+            let room = Theme.shadowRoom - 8
+            x = min(max(x, screen.visibleFrame.minX - room), screen.visibleFrame.maxX - size.width + room)
+        }
+        tray.setFrame(NSRect(x: x, y: span.minY - 10 - size.height, width: size.width, height: size.height), display: true)
+        tray.orderFrontRegardless()
+        self.tray = tray
+    }
+
+    private func trayDropped(_ urls: [URL]) {
+        let target = dropTarget
+        closeTray()
+        switch target {
+        case .person(let id):
+            store.sendFiles(urls, to: id)
+            showChat(id)
+        case .anyone:
+            droppedOnHome(urls)
+        case nil:
+            break
+        }
+    }
+
+    private func dragEnded() {
+        dragSeen = NSPasteboard(name: .drag).changeCount
+        // A moment for the drop itself to land first.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.closeTray() }
+    }
+
+    private func closeTray() {
+        guard let tray else { return }
+        self.tray = nil
+        dropTarget = nil
+        tray.orderOut(nil)
+        refresh()
+    }
+
+    /// For the demo screenshots: the tray as it looks over this person, or over your own face.
+    func trayPicture(for person: Person?) -> TrayView {
+        let model = TrayModel()
+        model.file = "Invoice-112.pdf"
+        if let person {
+            model.title = "Drop to " + (person.name.split(separator: " ").first.map(String.init) ?? person.name)
+            model.note = ""
+        } else {
+            model.title = "Drop for a link"
+            model.note = "Anyone with the link can download it for 3 days"
+        }
+        return TrayView(model: model)
     }
 
     // MARK: Someone showing their screen
@@ -384,6 +547,92 @@ final class DropCatcher: NSView {
         let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         guard !urls.isEmpty else { return false }
         dropped?(urls, convert(sender.draggingLocation, from: nil).x)
+        return true
+    }
+}
+
+/// What the tray says: who the file would go to, and what the file is.
+@MainActor
+final class TrayModel: ObservableObject {
+    @Published var title = "Drop a file"
+    @Published var note = "Slide left or right to pick who gets it"
+    @Published var file = "File"
+}
+
+/// The tray that opens under the faces while a file is dragged near them: just the file and
+/// where it's going. The faces above are what you aim at.
+struct TrayView: View {
+    @ObservedObject var model: TrayModel
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Canvas { context, size in
+                let dot = Color(red: 0xCF / 255, green: 0xC9 / 255, blue: 0xC0 / 255)
+                var y: CGFloat = 11
+                while y < size.height {
+                    var x: CGFloat = 11
+                    while x < size.width {
+                        context.fill(Path(ellipseIn: CGRect(x: x - 1.4, y: y - 1.4, width: 2.8, height: 2.8)), with: .color(dot))
+                        x += 22
+                    }
+                    y += 22
+                }
+            }
+            VStack(spacing: 8) {
+                Text(model.title)
+                    .font(Theme.font(20, .medium))
+                    .foregroundStyle(Theme.ink)
+                Text(model.note.isEmpty ? " " : model.note)
+                    .font(Theme.font(14))
+                    .foregroundStyle(Theme.muted)
+            }
+            .padding(.top, 64)
+            HStack(spacing: 10) {
+                Icon(kind: .file).foregroundStyle(Theme.ink)
+                Text(model.file)
+                    .font(Theme.font(15, .semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 260)
+                    .fixedSize()
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 50)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white)
+                .shadow(color: Theme.ink.opacity(0.14), radius: 20, x: 0, y: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            .rotationEffect(.degrees(-3))
+            .padding(.top, 150)
+        }
+        .frame(width: Theme.panelWidth, height: 300)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.panelRadius, style: .continuous))
+        .background(PanelBack())
+        .padding(.horizontal, Theme.shadowRoom)
+        .padding(.bottom, Theme.shadowRoom + 30)
+        .padding(.top, 4)
+        .environment(\.colorScheme, .light)
+    }
+}
+
+/// The tray's window content: takes the files dropped on it.
+final class TrayCatcher: NSView {
+    var dropped: (([URL]) -> Void)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { .copy }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        guard !urls.isEmpty else { return false }
+        dropped?(urls)
         return true
     }
 }
