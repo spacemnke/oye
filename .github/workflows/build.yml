@@ -165,6 +165,18 @@ jobs:
         run: |
           mkdir -p /tmp/live
           APP="$GITHUB_WORKSPACE/build/Oye.app/Contents/MacOS/Oye"
+          # Nobody is here to click Allow, so say yes for Oye ahead of time: the microphone and
+          # recording the screen. If this machine won't take it, the check skips showing a screen.
+          grant() {
+            sudo sqlite3 "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('$2','com.spacemnke.oye',0,2,4,1,'UNUSED',0);" 2>&1
+          }
+          {
+            echo "---- permissions"
+            grant "$HOME/Library/Application Support/com.apple.TCC/TCC.db" kTCCServiceMicrophone && echo "microphone: allowed"
+            grant "/Library/Application Support/com.apple.TCC/TCC.db" kTCCServiceScreenCapture && echo "screen: allowed"
+            csrutil status || true
+          } > /tmp/live/permissions.txt 2>&1 || true
+          cat /tmp/live/permissions.txt
           OYE_LIVE=ana OYE_LIVE_DIR=/tmp/live OYE_PROFILE="ana-$GITHUB_RUN_NUMBER" "$APP" > /tmp/live/ana.out 2>&1 &
           ANA=$!
           OYE_LIVE=ben OYE_LIVE_DIR=/tmp/live OYE_PROFILE="ben-$GITHUB_RUN_NUMBER" "$APP" > /tmp/live/ben.out 2>&1 &
@@ -177,12 +189,20 @@ jobs:
             kill -0 $ANA 2>/dev/null || kill -0 $BEN 2>/dev/null || break
             sleep 1
           done
+          # If one of them is stuck, say where before stopping it.
+          for who in $ANA $BEN; do
+            if kill -0 $who 2>/dev/null; then sample $who 2 -file /tmp/live/stuck-$who.txt > /dev/null 2>&1 || true; fi
+          done
           kill $ANA $BEN 2>/dev/null || true
           {
             echo "==== live check, run $GITHUB_RUN_NUMBER, $GITHUB_SHA"
             cat /tmp/live/ana.log /tmp/live/ben.log 2>/dev/null || echo "no results written"
             echo "---- ana output"; tail -c 6000 /tmp/live/ana.out
             echo "---- ben output"; tail -c 6000 /tmp/live/ben.out
+            cat /tmp/live/permissions.txt 2>/dev/null
+            for f in /tmp/live/stuck-*.txt; do [ -f "$f" ] && { echo "---- stuck"; sed -n 1,90p "$f" | cut -c1-200; }; done
+            echo "---- crash reports"; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
+            for f in ~/Library/Logs/DiagnosticReports/Oye*; do [ -f "$f" ] && sed -n 1,60p "$f" | cut -c1-220; done
             ls -la /tmp/live
           } > /tmp/live.log 2>&1
           cat /tmp/live.log
