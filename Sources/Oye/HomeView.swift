@@ -9,7 +9,10 @@ struct HomeView: View {
     @State private var page = Page.main
     @State private var name = ""
     @State private var code = ""
-    @State private var copied = false
+    /// Which of the two was copied last, for the button to say so.
+    @State private var copied: Copied?
+
+    enum Copied { case code, link }
 
     enum Page { case main, photo, name, invite, join }
 
@@ -163,24 +166,33 @@ struct HomeView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity)
                     .frame(height: 40)
-                pill(copied ? "Copied" : "Copy invite", filled: true) {
+                // The code is for someone who has Oye: they paste it under "I have an invite".
+                pill(copied == .code ? "Code copied" : "Copy code", filled: true) {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(Invite.shareText(code: code, from: store.myName), forType: .string)
-                    copied = true
+                    NSPasteboard.general.setString(code, forType: .string)
+                    copied = .code
                 }
-                pill("New code", filled: false) {
-                    copied = false
-                    store.makeInvite()
+                // The link is for someone who doesn't: it opens a page that gets them Oye first.
+                pill(copied == .link ? "Link copied" : "Copy link for someone without Oye", filled: false) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Invite.webLink(for: code, from: store.myName), forType: .string)
+                    copied = .link
                 }
-                quiet("Done") { page = .main }
+                HStack(spacing: 18) {
+                    quiet("New code") {
+                        copied = nil
+                        store.makeInvite()
+                    }
+                    quiet("Done") { page = .main }
+                }
             } else if page == .join {
-                field("Paste the code or link", text: $code, submit: join)
+                field("Paste the code", text: $code, submit: join)
                 pill("Join", filled: true, action: join)
                     .disabled(Invite.code(in: code) == nil)
                 quiet("Cancel") { page = .main }
             } else {
                 pill("Invite someone", filled: true) {
-                    copied = false
+                    copied = nil
                     if store.inviteCode == nil { store.makeInvite() }
                     page = .invite
                 }

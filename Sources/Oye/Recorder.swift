@@ -9,7 +9,7 @@ import OyeCore
 @MainActor
 final class Recorder: NSObject, ObservableObject {
     enum Problem: LocalizedError {
-        case microphoneOff, cameraOff, screenOff, noMicrophone, noCamera, needsNewerMac, failed
+        case microphoneOff, cameraOff, screenOff, noMicrophone, noCamera, needsNewerMac, failed, cameraSilent
 
         var errorDescription: String? {
             switch self {
@@ -18,6 +18,7 @@ final class Recorder: NSObject, ObservableObject {
             case .screenOff: return "Oye isn't allowed to record the screen. Turn it on in System Settings, Privacy & Security, then try again."
             case .noMicrophone: return "No microphone found."
             case .noCamera: return "No camera found."
+            case .cameraSilent: return "The camera didn't start. If another app is using it, close that and try again."
             case .needsNewerMac: return "Screen recording needs macOS 15 or later."
             case .failed: return "That recording didn't work. Try again."
             }
@@ -33,6 +34,11 @@ final class Recorder: NSObject, ObservableObject {
     private var meter: Timer?
     private var movie: AVCaptureMovieFileOutput?
     private var movieDone: CheckedContinuation<Bool, Never>?
+    private var movieBegan: CheckedContinuation<Bool, Never>?
+    /// A stop that's under way. A second one waits for it instead of starting its own.
+    private var stopping: Task<URL?, Never>?
+    /// Counts the waits on the camera, so a time limit only ever ends the wait it was set for.
+    private var waits = 0
     private var screen: AnyObject?
     /// Where the screen's frames also go while it records, so the picture can be sent live.
     let screenFrames = FrameSink()
@@ -64,7 +70,23 @@ final class Recorder: NSObject, ObservableObject {
     }
 
     /// Stops whatever is recording and returns its file, or nil if nothing usable was written.
+    /// Only one stop runs at a time: asked again meanwhile, it gives the same answer.
     func stop() async -> URL? {
+        if let stopping { return await stopping.value }
+        let work = Task { await self.stopNow() }
+        stopping = work
+        let url = await work.value
+        stopping = nil
+        return url
+    }
+
+    /// Answers a wait on the camera once: when the camera does, or when it has taken too long.
+    private func settle(_ wait: ReferenceWritableKeyPath<Recorder, CheckedContinuation<Bool, Never>?>, _ answer: Bool) {
+        self[keyPath: wait]?.resume(returning: answer)
+        self[keyPath: wait] = nil
+    }
+
+    private func stopNow() async -> URL? {
         let url = file
         file = nil
         if let voice {
@@ -75,9 +97,20 @@ final class Recorder: NSObject, ObservableObject {
             level = 0
         }
         if let movie {
-            let ok = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-                movieDone = done
-                movie.stopRecording()
+            var ok = false
+            // A camera that never began writing has nothing to finish, and would never say so.
+            if movie.isRecording {
+                ok = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                    movieDone = done
+                    waits += 1
+                    let wait = waits
+                    movie.stopRecording()
+                    // The camera answers in well under a second. If it doesn't, don't wait for ever.
+                    Task { @MainActor [weak self] in
+                        try? await Task.sleep(nanoseconds: 5_000_000_000)
+                        if self?.waits == wait { self?.settle(\.movieDone, false) }
+                    }
+                }
             }
             self.movie = nil
             stopCamera()
@@ -143,7 +176,23 @@ final class Recorder: NSObject, ObservableObject {
         guard session.isRunning else { throw Problem.failed }
         camera = session
         movie = output
-        output.startRecording(to: url, recordingDelegate: self)
+        // Wait for the camera to say it's writing. One that never does (busy elsewhere, or a
+        // camera that's gone) is reported now, not found out when you press stop.
+        let began = await withCheckedContinuation { (began: CheckedContinuation<Bool, Never>) in
+            movieBegan = began
+            waits += 1
+            let wait = waits
+            output.startRecording(to: url, recordingDelegate: self)
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                if self?.waits == wait { self?.settle(\.movieBegan, false) }
+            }
+        }
+        guard began else {
+            movie = nil
+            stopCamera()
+            throw Problem.cameraSilent
+        }
     }
 
     private func stopCamera() {
@@ -173,14 +222,19 @@ final class Recorder: NSObject, ObservableObject {
 }
 
 extension Recorder: AVCaptureFileOutputRecordingDelegate {
+    nonisolated func fileOutput(_ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL, from connections: [AVCaptureConnection]) {
+        Task { @MainActor in self.settle(\.movieBegan, true) }
+    }
+
     nonisolated func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL,
                                 from connections: [AVCaptureConnection], error: Error?) {
         // A recording that hit a limit still reports an error but leaves a good file.
         let finished = (error as NSError?)?.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool
         let ok = error == nil || finished == true
         Task { @MainActor in
-            self.movieDone?.resume(returning: ok)
-            self.movieDone = nil
+            // If it ended before it ever began, whoever is waiting for it to begin hears now.
+            self.settle(\.movieBegan, false)
+            self.settle(\.movieDone, ok)
         }
     }
 }

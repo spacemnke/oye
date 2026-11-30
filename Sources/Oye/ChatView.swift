@@ -29,9 +29,13 @@ struct ChatView: View {
     var body: some View {
         PanelShell {
             VStack(alignment: .leading, spacing: 16) {
-                header
-                messages
-                composer
+                if store.talkingTo == personID {
+                    talking
+                } else {
+                    header
+                    messages
+                    composer
+                }
                 if let notice = store.notice {
                     Text(notice)
                         .font(Theme.font(13))
@@ -49,6 +53,31 @@ struct ChatView: View {
         }
         .onAppear { typing = true }
         .onChange(of: thread.count) { _, _ in store.markRead(personID) }
+    }
+
+    // MARK: Walkie-talkie
+
+    /// While you hold: the panel is only this. Bars that move, whether you're live yet, and how to stop.
+    private var talking: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 16) {
+                MovingBars(colour: store.talkLive ? Theme.accent : Theme.muted.opacity(0.45), moving: store.talkLive)
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    Circle().fill(Color.white).frame(width: 8, height: 8)
+                    Text(store.talkLive ? "Live" : "Connecting").font(Theme.font(14, .bold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .frame(height: 34)
+                .background(Capsule().fill(store.talkLive ? Theme.accent : Theme.muted))
+            }
+            Text(store.talkLive ? "Talking to \(firstName). Let go to stop." : "Keep holding. Reaching \(firstName).")
+                .font(Theme.font(18))
+                .foregroundStyle(Theme.muted)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
     }
 
     // MARK: Header and thread
@@ -193,9 +222,11 @@ struct ChatView: View {
                 round(.camera, label: "Record a video message") { store.startRecording(.video, for: personID) }
                 round(.screen, label: "Show your screen") { store.startRecording(.screen, for: personID) }
                 round(.clip, label: "Send a file") { store.chooseFiles(for: personID) }
-                HoldToTalk(live: store.talkingTo == personID) { down in
+                HoldToTalk { down in
                     if down { store.startTalking(to: personID) } else { store.stopTalking() }
                 }
+                // The pointer arriving is the cue to have the line ready.
+                .onHover { if $0 { store.warmLine(to: personID) } }
             }
             .disabled(person == nil || busyElsewhere)
             .opacity(busyElsewhere ? 0.5 : 1)
@@ -237,6 +268,15 @@ struct ChatView: View {
 
     private func recordingBar(_ kind: Capture.Kind) -> some View {
         VStack(alignment: .leading, spacing: 10) {
+            if kind == .voice {
+                // Your voice, as it goes in.
+                HStack(spacing: 16) {
+                    LevelBars(level: recorder.level, colour: Theme.accent, lively: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 8)
+            }
             if kind == .video {
                 Group {
                     if let session = recorder.camera {
@@ -266,7 +306,6 @@ struct ChatView: View {
                         .font(Theme.font(16))
                         .foregroundStyle(Theme.ink)
                     Spacer(minLength: 0)
-                    if kind == .voice { LevelBars(level: recorder.level, colour: Theme.ink, lively: false).frame(height: 24) }
                     Text(Labels.time(store.capture.elapsed(now: store.captureNow)))
                         .font(Theme.font(16))
                         .monospacedDigit()
@@ -399,21 +438,19 @@ struct ChatView: View {
 
 /// Hold to talk: live while the button is held down, and only then.
 private struct HoldToTalk: View {
-    let live: Bool
     let changed: (Bool) -> Void
     @State private var down = false
 
     var body: some View {
         HStack(spacing: 8) {
-            // Held: the same button, lit. Nothing else on the panel shifts.
             Icon(kind: .wave)
-            Text(live ? "Talking, let go to stop" : "Hold to talk")
+            Text("Hold to talk")
                 .font(Theme.font(16, .semibold))
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity)
         .frame(height: 52)
-        .background(Capsule().fill(live ? Theme.accent : Theme.ink))
+        .background(Capsule().fill(Theme.ink))
         .contentShape(Capsule())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -430,6 +467,30 @@ private struct HoldToTalk: View {
         )
         .accessibilityLabel("Hold to talk")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// The bars of the live line. They move by themselves while you're live, as on the website.
+struct MovingBars: View {
+    let colour: Color
+    let moving: Bool
+    private static let shape: [CGFloat] = [0.27, 0.54, 0.85, 0.42, 1, 0.65, 0.35, 0.77, 0.5, 0.23, 0.58, 0.88, 0.38, 0.69, 0.31]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { moment in
+            let t = moment.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 5) {
+                ForEach(Array(Self.shape.enumerated()), id: \.offset) { index, part in
+                    // Each bar breathes at its own pace around its resting height.
+                    let swing = moving ? 0.55 + 0.45 * sin(t * (5.5 + Double(index % 4)) + Double(index) * 1.3) : 0.3
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(colour)
+                        .frame(width: 5, height: max(5, 52 * part * CGFloat(swing)))
+                }
+            }
+            .frame(height: 52)
+        }
+        .accessibilityHidden(true)
     }
 }
 

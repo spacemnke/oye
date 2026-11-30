@@ -63,6 +63,9 @@ extension Store {
         let watching = self.watching
         Task {
             await line.sync(watching: watching)
+            // Their voice, once it's actually coming out of this Mac.
+            let from = line.hearsVoice && showFrom == nil ? linePartner : nil
+            if voiceFrom != from { voiceFrom = from }
             showTick += 1
         }
     }

@@ -21,9 +21,11 @@ final class LiveCheck {
     private let role: Role
     private let dir: URL
     private let openChat: (UUID) -> Void
+    private let faces: () -> FaceBar?
     private var failures = 0
 
-    init(store: Store, role: Role, folder: String, openChat: @escaping (UUID) -> Void) {
+    init(store: Store, role: Role, folder: String, faces: @escaping () -> FaceBar?, openChat: @escaping (UUID) -> Void) {
+        self.faces = faces
         self.store = store
         self.role = role
         self.dir = URL(fileURLWithPath: folder, isDirectory: true)
@@ -186,38 +188,113 @@ final class LiveCheck {
             }
         }
 
-        // Hold to talk, as the button does it: the line opens, the microphone goes on, and what
-        // was said is kept in the thread when she lets go.
+        // The walkie-talkie. Opening someone's thread readies the line, so that pressing has
+        // nothing to wait for; pressing puts the microphone on; letting go takes it off; nothing is kept.
         mark("ana-talk")
         store.notice = nil
-        store.startTalking(to: ben.id)
-        if await check("Ana holds to talk and the line opens to Ben", within: 60, alone: true, { store.line.isConnected }) {
-            await check("Ana's Mac sees Ben on the line", within: 40, { store.line.others == 1 })
-            await check("Ana's microphone goes live on the line", within: 20, alone: true, { store.line.isTalking })
-            _ = await waitMark("ben-on-line", 45)
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            store.stopTalking()
-            await check("Letting go turns the microphone off", within: 15, alone: true, { !store.line.isTalking })
-            if await check("What she said waits for her to send, record again or discard", within: 15, alone: true, { store.capture.reviewing == .voice }) {
-                expect("Nothing of it is in the thread yet", !thread(ben.id).contains { $0.isSaidLive }, "it was sent without asking")
-                store.sendRecording()
-                await check("She presses Send and it's kept in her thread, marked as said live", within: 60, alone: true, {
-                    thread(ben.id).contains { $0.sender != ben.id && $0.isSaidLive } && store.capture.isIdle
-                })
+        var began = Date()
+        store.warmLine(to: ben.id)
+        if await check("Opening Ben's thread gets the line ready", within: 60, { store.line.isConnected && store.line.others == 1 }) {
+            say("NOTE the line took " + String(format: "%.1fs", Date().timeIntervalSince(began)) + " to be ready after the thread opened")
+            expect("No microphone is on while it waits", !store.line.isTalking && !store.talkLive, "the microphone is on")
+            began = Date()
+            store.startTalking(to: ben.id)
+            if await check("Ana presses hold to talk and is live", within: 30, alone: true, { store.talkLive && store.line.isTalking }) {
+                say("NOTE first press to live: " + String(format: "%.2fs", Date().timeIntervalSince(began)))
+            } else {
+                say("NOTE hold to talk: " + (store.notice ?? "no reason given"))
             }
-            mark("ana-said")
-        } else {
-            say("NOTE hold to talk: " + (store.notice ?? "no reason given"))
+            _ = await waitMark("ben-on-line", 45)
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            store.stopTalking()
+            await check("Letting go turns the microphone off", within: 15, alone: true, { !store.line.isTalking && !store.talkLive })
+            expect("Nothing is recorded or left waiting to send", store.capture.isIdle && !thread(ben.id).contains { $0.isSaidLive }, "something was kept")
+            // Again, straight away: the line and the microphone are still to hand.
+            began = Date()
+            store.startTalking(to: ben.id)
+            if await check("Pressing again is live", within: 15, alone: true, { store.talkLive && store.line.isTalking }) {
+                say("NOTE second press to live: " + String(format: "%.2fs", Date().timeIntervalSince(began)))
+            }
+            // A press and release too quick to say anything must leave the microphone off.
+            store.stopTalking()
+            store.startTalking(to: ben.id)
+            store.stopTalking()
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            expect("A quick press and release leaves the microphone off", !store.line.isTalking && store.talkingTo == nil, "the microphone stayed on")
         }
         mark("ana-hung-up")
+        store.micIdle?.cancel()
         await store.line.leave()
         _ = await waitMark("ben-line-closed", 60)
+
+        // A voice message, recorded for real with this machine's microphone: record, listen,
+        // record again, send, and play it back from the thread.
+        store.notice = nil
+        store.startRecording(.voice, for: ben.id)
+        began = Date()
+        while store.capture.recording != .voice, store.notice == nil, Date().timeIntervalSince(began) < 15 {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        if store.capture.recording == .voice {
+            pass("Ana records a voice message (a real recording)", Date().timeIntervalSince(began))
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            store.stopRecording()
+            if await check("Stopping shows it to her before anything is sent", within: 15, alone: true, { store.capture.reviewing == .voice && store.recordedFile != nil }) {
+                await plays(store.recordedFile, step: "She can listen to it before sending")
+                store.recordAgain()
+                if await check("Record again starts a new one", within: 15, alone: true, { store.capture.recording == .voice }) {
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    store.stopRecording()
+                    _ = await check("The new one waits to be sent", within: 15, alone: true, { store.capture.reviewing == .voice && store.recordedFile != nil })
+                }
+                let before = thread(ben.id).filter { $0.kind == .voice }.count
+                store.sendRecording()
+                if await check("She presses Send and the voice message goes", within: 60, alone: true, {
+                    thread(ben.id).filter { $0.kind == .voice }.count > before && store.capture.isIdle
+                }), let sent = thread(ben.id).last(where: { $0.kind == .voice && $0.sender != ben.id }) {
+                    mark("ana-recorded")
+                    store.notice = nil
+                    store.toggleVoice(sent)
+                    await check("It plays from her thread", within: 20, alone: true, { (store.voicePlayer?.isPlaying ?? false) && (store.voicePlayer?.currentTime ?? 0) > 0.3 })
+                    if store.notice != nil { say("NOTE playing: " + (store.notice ?? "")) }
+                    store.toggleVoice(sent)
+                } else {
+                    mark("ana-recorded", "failed")
+                }
+            } else {
+                mark("ana-recorded", "failed")
+            }
+        } else {
+            skip("Ana records a voice message (a real recording)", store.notice ?? "no microphone answered in 15 seconds")
+            store.discardRecording()
+            mark("ana-recorded", "skipped")
+        }
+
+        // A camera message. This machine has no camera: Oye must say so, and nothing may get stuck.
+        store.notice = nil
+        store.startRecording(.video, for: ben.id)
+        began = Date()
+        while store.capture.recording != .video, store.notice == nil, Date().timeIntervalSince(began) < 15 {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        if store.capture.recording == .video {
+            pass("Ana records a camera message (a real recording)", Date().timeIntervalSince(began))
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            store.stopRecording()
+            await check("Stop ends the camera recording", within: 15, alone: true, { store.capture.recording == nil })
+            store.discardRecording()
+        } else {
+            expect("With no camera, Oye says so and nothing is stuck", store.notice != nil && store.capture.isIdle && !store.startingCapture && !store.stoppingCapture,
+                   "notice: \(store.notice ?? "none"), idle: \(store.capture.isIdle)")
+            say("NOTE camera: " + (store.notice ?? "none"))
+        }
+        store.notice = nil
 
         // Showing a screen, for real: record it, send it live, and let it go as a video at the end.
         // Only where this machine lets Oye capture its screen.
         store.notice = nil
         store.startRecording(.screen, for: ben.id)
-        var began = Date()
+        began = Date()
         while store.capture.recording != .screen, store.notice == nil, Date().timeIntervalSince(began) < 25 {
             try? await Task.sleep(nanoseconds: 200_000_000)
         }
@@ -246,6 +323,8 @@ final class LiveCheck {
             mark("ana-show", "skipped")
         }
         _ = await waitMark("ben-show-done", 200)
+
+        await trayCheck(ben)
 
         // The thread, open for real, so the screen can be captured.
         openChat(ben.id)
@@ -392,18 +471,26 @@ final class LiveCheck {
         if await check("Ben's Mac joins the line when Ana starts talking", within: 150, fast: 12, since: "ana-talk", {
             store.hearing == ana.id && store.line.isConnected && store.line.others == 1
         }) {
-            await check("Ana's voice comes in on Ben's Mac", within: 40, { store.line.hearsVoice })
+            await check("Ana's voice comes in on Ben's Mac", within: 60, { store.line.hearsVoice })
+            await check("Ben's menu bar shows Ana as the one talking", within: 10, { store.voiceFrom == ana.id })
             mark("ben-on-line")
-            if await waitMark("ana-said", 90) != nil {
-                await check("What Ana said arrives in Ben's thread, marked as said live", within: 60, {
-                    thread(ana.id).contains { $0.sender == ana.id && $0.isSaidLive }
-                })
-            }
             await check("Ben's Mac leaves the line when Ana hangs up", within: 40, fast: 8, since: "ana-hung-up", {
                 store.hearing == nil && !store.line.isOpen
             })
         }
         mark("ben-line-closed")
+
+        // The voice message Ana recorded for real: it arrives, and plays.
+        if await waitMark("ana-recorded", 150)?.text == "" {
+            func recorded() -> Message? { thread(ana.id).filter { $0.sender == ana.id && $0.kind == .voice }.dropFirst().last }
+            if await check("Ana's recorded voice message arrives on Ben's Mac", within: 60, { recorded() != nil }), let message = recorded() {
+                store.notice = nil
+                store.toggleVoice(message)
+                await check("It plays on Ben's Mac", within: 30, alone: true, { (store.voicePlayer?.isPlaying ?? false) && (store.voicePlayer?.currentTime ?? 0) > 0.3 })
+                if store.notice != nil { say("NOTE playing: " + (store.notice ?? "")) }
+                store.toggleVoice(message)
+            }
+        }
 
         // Ana shows her screen. Ben's Mac should offer it and let nothing in until he says so.
         if await waitMark("ana-show", 120)?.text == "live" {
@@ -522,6 +609,61 @@ final class LiveCheck {
             let length = (try? AVAudioPlayer(contentsOf: file))?.duration ?? 0
             expect(step, length > 2, "\(length) seconds of sound")
         }
+    }
+
+    /// Really plays a sound file through this machine's output and watches the time move.
+    private func plays(_ file: URL?, step: String) async {
+        guard let file, let player = try? AVAudioPlayer(contentsOf: file) else {
+            fail(step, "no file, or not a sound file")
+            return
+        }
+        let length = player.duration
+        guard player.prepareToPlay(), player.play() else {
+            fail(step, "it wouldn't start (\(length) seconds long)")
+            return
+        }
+        try? await Task.sleep(nanoseconds: 800_000_000)
+        expect(step, length > 2 && player.currentTime > 0.3, "\(length) seconds long, at \(player.currentTime) after 0.8 seconds")
+        player.stop()
+    }
+
+    /// The drop tray, walked through as a drag would: a file on the drag pasteboard and the pointer
+    /// brought near the faces. What can't be done here is the drag itself, by hand.
+    private func trayCheck(_ ben: Person) async {
+        guard let faces = faces() else {
+            skip("A file dragged near the faces opens the tray", "no menu bar on this machine")
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("oye-tray-check.txt")
+        try? Data("dropped through the tray".utf8).write(to: file)
+        guard let span = faces.rowOnScreen else {
+            skip("A file dragged near the faces opens the tray", "the faces aren't on screen on this machine")
+            return
+        }
+        faces.forgetDrag()
+        let board = NSPasteboard(name: .drag)
+        board.clearContents()
+        board.writeObjects([file as NSURL])
+        faces.dragFollowed(mouse: NSPoint(x: span.midX, y: span.minY - 420))
+        expect("Far from the faces, a dragged file opens nothing", !faces.trayIsOpen, "the tray opened")
+        faces.dragFollowed(mouse: NSPoint(x: span.midX, y: span.minY - 110))
+        guard faces.trayIsOpen else {
+            fail("A file dragged near the faces opens the tray", "it didn't open; faces at \(span)")
+            return
+        }
+        pass("A file dragged near the faces opens the tray", 0)
+        faces.dragFollowed(mouse: NSPoint(x: span.midX - 150, y: span.minY - 120))
+        expect("Sliding left aims at Ben", faces.trayTitle == "Drop to Ben", "it says \"\(faces.trayTitle)\"")
+        faces.dragFollowed(mouse: NSPoint(x: span.midX + 150, y: span.minY - 120))
+        expect("Sliding right aims at a link for anyone", faces.trayTitle == "Drop for a link", "it says \"\(faces.trayTitle)\"")
+        faces.dragFollowed(mouse: NSPoint(x: span.midX - 150, y: span.minY - 120))
+        let before = thread(ben.id).filter { $0.kind == .file }.count
+        faces.dropOnTray([file])
+        expect("Dropping closes the tray", !faces.trayIsOpen, "it stayed open")
+        await check("The file dropped on the tray reaches Ben's thread", within: 60, alone: true, {
+            thread(ben.id).filter { $0.kind == .file }.count > before
+        })
+        faces.forgetDrag()
     }
 
     private func shots(open id: UUID) {

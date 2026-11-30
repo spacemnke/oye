@@ -88,11 +88,20 @@ final class Store: ObservableObject {
     // Hold to talk (the doing is in Talk.swift).
     /// Who you're talking to right now, while you hold.
     @Published var talkingTo: UUID?
-    /// Records what you say over hold to talk, so it can be kept in the thread.
-    var liveVoice: AVAudioRecorder?
-    var liveVoiceBegan: Date?
-    /// Whose line you're on, listening.
+    /// Your microphone is actually on the line: they can hear you. False while it connects.
+    @Published var talkLive = false
+    /// Whose line you're on because they opened it.
     @Published var hearing: UUID?
+    /// Whose voice is coming out of this Mac right now.
+    @Published var voiceFrom: UUID?
+    /// Who the open line is with, whichever of you opened it.
+    var linePartner: UUID?
+    /// Getting the line ready before you press, so pressing is instant.
+    var warming: Task<Void, Never>?
+    /// Lets go of the microphone a few seconds after you stop, if you don't speak again.
+    var micIdle: Task<Void, Never>?
+    /// Sees the mouse come up while you hold to talk, wherever the pointer is by then.
+    var holdWatch: Any?
     let line = TalkLine()
     var talkIdle: Task<Void, Never>?
     private static let dndKey = "oye.doNotDisturb"

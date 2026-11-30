@@ -317,13 +317,20 @@ extension Store {
         voicePlayer?.stop()
         playing = message.id
         Task {
-            guard let url = await file(for: message), playing == message.id,
-                  let player = try? AVAudioPlayer(contentsOf: url) else {
-                if playing == message.id { playing = nil }
+            guard let url = await file(for: message) else {
+                if playing == message.id {
+                    playing = nil
+                    notice = isGone(message) ? "That one has expired." : "Couldn't fetch that to play it. Check your connection and try again."
+                }
+                return
+            }
+            guard playing == message.id else { return }
+            guard let player = try? AVAudioPlayer(contentsOf: url), player.prepareToPlay(), player.play() else {
+                playing = nil
+                notice = "Oye couldn't play that."
                 return
             }
             voicePlayer = player
-            player.play()
             // Clear the playing mark when it reaches the end.
             let length = player.duration
             try? await Task.sleep(nanoseconds: UInt64((length + 0.2) * 1_000_000_000))

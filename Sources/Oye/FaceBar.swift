@@ -78,7 +78,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
         let store = self.store
         let split = Lineup.split(store.people, most: FaceStrip.most) { person in
             Lineup.Standing(
-                pinned: person.id == pin || store.talkingTo == person.id || store.hearing == person.id,
+                pinned: person.id == pin || store.talkingTo == person.id || store.voiceFrom == person.id,
                 unread: store.unread(from: person.id) > 0,
                 here: store.isHere(person),
                 last: store.conversations.thread(with: person.id).last?.createdAt
@@ -104,7 +104,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
             photo: { store.photo(for: $0) },
             here: { store.isHere($0) },
             unread: { store.unread(from: $0.id) > 0 },
-            live: { store.talkingTo == $0.id || store.hearing == $0.id || store.showFrom == $0.id || store.showingTo == $0.id }
+            live: { store.talkingTo == $0.id || store.voiceFrom == $0.id || store.showFrom == $0.id || store.showingTo == $0.id }
         )
         if !screenRecording {
             let me = store.needsSignIn ? nil : store.me
@@ -166,6 +166,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
     enum DropTarget: Equatable { case person(UUID), anyone }
 
     private var dragWatch: Any?
+    private var dragTimer: Timer?
     /// The drag that last ended, so a finished one isn't taken for a new one.
     private var dragSeen = NSPasteboard(name: .drag).changeCount
     private var tray: FloatingPanel?
@@ -181,7 +182,23 @@ final class FaceBar: NSObject, NSWindowDelegate {
                 if ended { self?.dragEnded() } else { self?.dragMoved() }
             }
         }
+        // macOS doesn't always pass on the movement of a drag that began in another app, so Oye
+        // also looks for itself, ten times a second, whenever the mouse button is down.
+        dragTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                if NSEvent.pressedMouseButtons & 1 == 1 {
+                    self.dragMoved()
+                } else if self.tray != nil, !self.dragEnding {
+                    self.dragEnded()
+                } else if self.tray == nil {
+                    self.dragSeen = NSPasteboard(name: .drag).changeCount
+                }
+            }
+        }
     }
+
+    private var dragEnding = false
 
     /// The faces and your own, as one rectangle on the screen.
     private func rowSpan() -> NSRect? {
@@ -195,10 +212,16 @@ final class FaceBar: NSObject, NSWindowDelegate {
     }
 
     private func dragMoved() {
+        dragFollowed(mouse: NSEvent.mouseLocation)
+    }
+
+    /// The whole of following a drag, given where the pointer is. Apart from the pointer it reads
+    /// only the drag pasteboard, so the live check can walk a pretend drag through it.
+    func dragFollowed(mouse: NSPoint) {
         guard store.me != nil, !store.needsSignIn, store.capture.recording != .screen else { return }
         let board = NSPasteboard(name: .drag)
-        guard board.changeCount != dragSeen, board.types?.contains(.fileURL) == true, let span = rowSpan() else { return }
-        let mouse = NSEvent.mouseLocation
+        let carriesFiles = board.types?.contains(where: { $0 == .fileURL || $0.rawValue == "NSFilenamesPboardType" }) == true
+        guard board.changeCount != dragSeen, carriesFiles, let span = rowSpan() else { return }
         if let tray {
             // Carried well away again: the tray goes.
             let shown = tray.frame.insetBy(dx: Theme.shadowRoom, dy: 0)
@@ -209,8 +232,8 @@ final class FaceBar: NSObject, NSWindowDelegate {
             }
             return
         }
-        // Near the faces: up by the menu bar, within reach of the row.
-        guard mouse.y > span.minY - 70, mouse.x > span.minX - 160, mouse.x < span.maxX + 160 else { return }
+        // Near the faces: in the top part of the screen, within reach of the row.
+        guard mouse.y > span.minY - 150, mouse.x > span.minX - 320, mouse.x < span.maxX + 320 else { return }
         let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         trayModel.file = files.count > 1 ? "\(files.count) files" : files.first?.lastPathComponent ?? "File"
         openTray(under: span)
@@ -282,9 +305,20 @@ final class FaceBar: NSObject, NSWindowDelegate {
 
     private func dragEnded() {
         dragSeen = NSPasteboard(name: .drag).changeCount
+        dragEnding = true
         // A moment for the drop itself to land first.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.closeTray() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.dragEnding = false
+            self?.closeTray()
+        }
     }
+
+    /// For the live check: is the tray up, and who is it aimed at.
+    var trayIsOpen: Bool { tray != nil }
+    var trayTitle: String { trayModel.title }
+    var rowOnScreen: NSRect? { rowSpan() }
+    func dropOnTray(_ urls: [URL]) { trayDropped(urls) }
+    func forgetDrag() { dragSeen = NSPasteboard(name: .drag).changeCount }
 
     private func closeTray() {
         guard let tray else { return }
@@ -403,6 +437,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
         show(ChatView(store: store, personID: id), under: button, at: slot.rect.midX)
         openPerson = id
         store.markRead(id)
+        store.warmLine(to: id)
         refresh()
     }
 

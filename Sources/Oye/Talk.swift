@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import AVFoundation
 import LiveKit
 import Supabase
@@ -72,22 +72,39 @@ final class TalkLine {
         }
     }
 
-    /// Hold to talk: the microphone goes live only while this is on.
-    func setTalking(_ on: Bool) {
-        guard room != nil else { return }
-        // One after another: a quick press and release must end with the microphone off.
+    /// Hold to talk: the microphone goes live only while this is on. True if it did what was asked.
+    /// Asked one after another: a quick press and release must end with the microphone off.
+    @discardableResult
+    func setTalking(_ on: Bool) async -> Bool {
+        guard room != nil else { return false }
         let before = micWork
-        micWork = Task { [weak self] in
-            await before?.value
-            await self?.setMicrophone(on)
+        let work = Task { [weak self] () -> Bool in
+            _ = await before?.value
+            return await self?.setMicrophone(on) ?? false
         }
+        micWork = work
+        return await work.value
     }
 
-    private var micWork: Task<Void, Never>?
+    /// Takes the microphone off the line altogether, so macOS stops showing it as in use.
+    func dropMicrophone() async {
+        let before = micWork
+        let work = Task { [weak self] () -> Bool in
+            _ = await before?.value
+            guard let self, let room = self.room, let microphone = self.microphone, microphone.isMuted else { return true }
+            self.microphone = nil
+            try? await room.localParticipant.unpublish(publication: microphone)
+            return true
+        }
+        micWork = work
+        _ = await work.value
+    }
+
+    private var micWork: Task<Bool, Never>?
 
     /// The other person's voice is coming in on this line.
     var hearsVoice: Bool {
-        theirTracks.contains { $0.kind == .audio && $0.isSubscribed && !$0.isMuted }
+        theirTracks.contains { $0.kind == .audio && $0.source != .screenShareAudio && $0.isSubscribed && !$0.isMuted }
     }
 
     /// Your microphone is on the line and open.
@@ -99,8 +116,8 @@ final class TalkLine {
     /// Turns your microphone on or off on the line. Done with the plain publish, mute and unmute
     /// calls: LiveKit's one-line "setMicrophone" goes through Objective-C, and awaiting it brings
     /// the app down when built with this Swift (it crashed the live check on the first try).
-    private func setMicrophone(_ on: Bool) async {
-        guard let room else { return }
+    private func setMicrophone(_ on: Bool) async -> Bool {
+        guard let room else { return false }
         do {
             if let microphone {
                 if on { try await microphone.unmute() } else { try await microphone.mute() }
@@ -108,8 +125,10 @@ final class TalkLine {
                 let track = await LocalAudioTrack.createTrack()
                 microphone = try await room.localParticipant.publish(audioTrack: track)
             }
+            return true
         } catch {
             FileHandle.standardError.write(Data("Oye: microphone on the line: \(error)\n".utf8))
+            return false
         }
     }
 
@@ -203,6 +222,10 @@ private final class TalkDelegate: NSObject, RoomDelegate, @unchecked Sendable {
     func room(_ room: Room, participant: RemoteParticipant, didPublishTrack publication: RemoteTrackPublication) { tell(.changed) }
     func room(_ room: Room, participant: RemoteParticipant, didUnpublishTrack publication: RemoteTrackPublication) { tell(.changed) }
     func room(_ room: Room, participant: RemoteParticipant, didSubscribeTrack publication: RemoteTrackPublication) { tell(.changed) }
+    func room(_ room: Room, participant: Participant, trackPublication: TrackPublication, didUpdateIsMuted isMuted: Bool) {
+        if participant is RemoteParticipant { tell(.changed) }
+    }
+
     func room(_ room: Room, participant: LocalParticipant, remoteDidSubscribeTrack publication: LocalTrackPublication) {
         if publication.source == .screenShareVideo { tell(.watched) }
     }
@@ -217,28 +240,66 @@ extension Store {
     /// How long the line stays open after the last word, so a reply doesn't have to reconnect.
     private static let lingers: UInt64 = 30_000_000_000
 
-    /// You pressed hold to talk on someone.
+    /// The line to someone, made ready as their thread opens, so that pressing hold to talk has
+    /// nothing left to wait for. Nothing is sent and no microphone is on: it's only the connection.
+    func warmLine(to id: UUID) {
+        guard !Self.isDemo, me != nil, talkingTo == nil, showFrom == nil, showingTo == nil, capture.recording != .screen,
+              warming == nil, !line.isOpen, let person = person(id), isHere(person) else { return }
+        warming = Task {
+            defer { warming = nil }
+            guard (try? await openLine(to: id)) != nil else { return }
+            if talkingTo == nil { hangUpSoon() }
+        }
+    }
+
+    /// You pressed hold to talk on someone. It's a walkie-talkie: they hear you as you speak, and
+    /// nothing is kept.
     func startTalking(to id: UUID) {
         guard talkingTo == nil else { return }
         talkingTo = id
+        talkLive = false
         notice = nil
-        if Self.isDemo { return }
+        if Self.isDemo {
+            talkLive = true
+            return
+        }
         talkIdle?.cancel()
+        micIdle?.cancel()
+        watchForRelease()
         Task {
             do {
-                guard await AVCaptureDevice.requestAccess(for: .audio) else { throw Recorder.Problem.microphoneOff }
-                try await openLine(to: id)
-                // You may have let go while it connected.
-                if talkingTo == id {
-                    line.setTalking(true)
-                    keepWhatIsSaid()
-                } else {
-                    hangUpSoon()
+                switch AVCaptureDevice.authorizationStatus(for: .audio) {
+                case .authorized: break
+                case .notDetermined:
+                    guard await AVCaptureDevice.requestAccess(for: .audio) else { throw Recorder.Problem.microphoneOff }
+                default: throw Recorder.Problem.microphoneOff
                 }
+                // A line being made ready is waited for, not opened twice.
+                await warming?.value
+                if !(line.isConnected && linePartner == id) { try await openLine(to: id) }
+                // You may have let go while it connected.
+                guard talkingTo == id else {
+                    hangUpSoon()
+                    return
+                }
+                let live = await line.setTalking(true)
+                guard talkingTo == id else { return }
+                talkLive = live
+                if !live { notice = "Oye couldn't turn the microphone on. Let go and try again." }
             } catch {
-                if talkingTo == id { talkingTo = nil }
+                if talkingTo == id { stopTalking() }
                 notice = (error as? LocalizedError)?.errorDescription ?? "Couldn't open the line. " + Self.describe(error)
             }
+        }
+    }
+
+    /// The button may be gone from under the pointer by the time you let go, so the mouse coming
+    /// up is watched for directly.
+    private func watchForRelease() {
+        guard holdWatch == nil else { return }
+        holdWatch = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak self] event in
+            Task { @MainActor in self?.stopTalking() }
+            return event
         }
     }
 
@@ -247,49 +308,28 @@ extension Store {
         let ask = Ask(to: id.uuidString.lowercased(), answer: false)
         let pass: TalkLine.Pass = try await client.functions.invoke("oye-talk", options: FunctionInvokeOptions(body: ask))
         try await line.join(pass)
+        linePartner = id
     }
 
     /// You let go.
     func stopTalking() {
-        guard talkingTo != nil else { return }
-        let was = Self.isDemo ? nil : talkingTo
-        talkingTo = nil
-        if Self.isDemo { return }
-        line.setTalking(false)
-        hangUpSoon()
-        if let id = was { sendWhatWasSaid(to: id) }
-    }
-
-    /// While you hold, your voice is also written to a file on this Mac.
-    private func keepWhatIsSaid() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("oye-live-" + UUID().uuidString.lowercased() + ".m4a")
-        let settings: [String: Any] = [
-            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 44_100,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
-        ]
-        guard let recorder = try? AVAudioRecorder(url: url, settings: settings), recorder.record() else { return }
-        liveVoice = recorder
-        liveVoiceBegan = Date()
-    }
-
-    /// You let go: they heard it live. What you said is now yours to look over, the same as any
-    /// recording: send it to keep it in the thread, record again, or throw it away.
-    /// A tap too short to say anything leaves nothing behind.
-    private func sendWhatWasSaid(to id: UUID) {
-        guard let recorder = liveVoice, let began = liveVoiceBegan else { return }
-        liveVoice = nil
-        liveVoiceBegan = nil
-        let seconds = Date().timeIntervalSince(began)
-        let file = recorder.url
-        recorder.stop()
-        guard seconds >= 1, capture.look(at: .voice, for: id, seconds: seconds) else {
-            try? FileManager.default.removeItem(at: file)
-            return
+        if let holdWatch {
+            NSEvent.removeMonitor(holdWatch)
+            self.holdWatch = nil
         }
-        recorded = file
-        recordedLive = true
+        guard talkingTo != nil else { return }
+        talkingTo = nil
+        talkLive = false
+        if Self.isDemo { return }
+        Task { await line.setTalking(false) }
+        hangUpSoon()
+        // Speaking again straight away is instant; left alone, the microphone is let go of.
+        micIdle?.cancel()
+        micIdle = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard let self, !Task.isCancelled, self.talkingTo == nil else { return }
+            await self.line.dropMicrophone()
+        }
     }
 
     /// Someone started talking to you: join their line to listen. Not on do not disturb.
@@ -301,6 +341,7 @@ extension Store {
                 let ask = Ask(to: caller.uuidString.lowercased(), answer: true)
                 let pass: TalkLine.Pass = try await client.functions.invoke("oye-talk", options: FunctionInvokeOptions(body: ask))
                 try await line.join(pass)
+                linePartner = caller
                 hangUpSoon()
             } catch {
                 if hearing == caller { hearing = nil }
@@ -315,6 +356,8 @@ extension Store {
         guard talkingTo == nil, showingTo == nil else { return }
         talkIdle?.cancel()
         hearing = nil
+        voiceFrom = nil
+        linePartner = nil
         endShow()
         Task { await line.leave() }
     }
@@ -326,6 +369,8 @@ extension Store {
             // A screen being shown, either way, keeps the line open for as long as it lasts.
             guard let self, !Task.isCancelled, self.talkingTo == nil, self.showFrom == nil, self.showingTo == nil else { return }
             self.hearing = nil
+            self.voiceFrom = nil
+            self.linePartner = nil
             await self.line.leave()
         }
     }

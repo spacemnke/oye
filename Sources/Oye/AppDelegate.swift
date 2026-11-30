@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The live check (OYE_LIVE=ana or ben): this copy plays one of two people, for real.
         let env = ProcessInfo.processInfo.environment
         if let role = env["OYE_LIVE"].flatMap(LiveCheck.Role.init(rawValue:)), let folder = env["OYE_LIVE_DIR"] {
-            let check = LiveCheck(store: store, role: role, folder: folder) { [weak self] id in self?.faces?.showChat(id) }
+            let check = LiveCheck(store: store, role: role, folder: folder, faces: { [weak self] in self?.faces }) { [weak self] id in self?.faces?.showChat(id) }
             live = check
             check.run()
             return
