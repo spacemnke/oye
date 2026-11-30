@@ -503,6 +503,11 @@ final class Store: ObservableObject {
     private static let inviteDateKey = "oye.inviteMade"
 
     /// A fresh invite code to send someone.
+    /// For the demo screenshots only: a made-up code, so the invite step can be drawn.
+    func showDemoInvite() {
+        if Self.isDemo, inviteCode == nil { inviteCode = "K7M2QX4P" }
+    }
+
     func makeInvite() {
         Task { _ = await newInvite() }
     }

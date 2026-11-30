@@ -121,6 +121,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.store.needsSignIn = true
             Shots.save(HomeView(store: self.store), to: dir.appendingPathComponent("signin.png"))
             self.store.needsSignIn = false
+            note("drawing the walkie-talkie and the invite")
+            self.store.startTalking(to: open.id)
+            Shots.save(ChatView(store: self.store, personID: open.id), to: dir.appendingPathComponent("talking.png"))
+            self.store.stopTalking()
+            self.store.showDemoInvite()
+            Shots.save(HomeView(store: self.store, page: .invite), to: dir.appendingPathComponent("invite.png"))
             note("drawing your photo and the tray")
             Shots.save(HomeView(store: self.store, page: .photo), to: dir.appendingPathComponent("photo.png"))
             if let faces = self.faces {
