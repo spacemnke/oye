@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var faces: FaceBar?
     private var live: LiveCheck?
     private let updates = Updates()
+    private var showWindow: ShowWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Oye lives in the menu bar; no Dock icon.
@@ -37,6 +38,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             check.run()
             return
         }
+        // Someone showing their screen: the card that asks, then the window you watch in.
+        let showWindow = ShowWindow(store: store)
+        self.showWindow = showWindow
+        store.onShowOffered = { [weak self] id in self?.faces?.showPing(id) }
+        store.onWatch = { [weak self] id in
+            self?.faces?.closePing()
+            showWindow.open(for: id)
+        }
+        store.onShowEnded = { [weak self] in
+            self?.faces?.closePing()
+            showWindow.close()
+        }
+
+        // The pretend friend's copy: it knows its name and who it belongs to, and never updates itself.
+        if Store.isFriendCopy {
+            if store.myName.isEmpty { store.setName("Test friend") }
+            if let code = env["OYE_FRIEND_OF"] { store.join(code) }
+            return
+        }
+
         // Updates, for real use only: not in demo mode, and not for the live check's two copies.
         if !Store.isDemo {
             updates.start()
@@ -120,6 +141,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if ProcessInfo.processInfo.environment["OYE_SMOKE_TEST"] != nil { return .terminateNow }
         // Tell people you've gone, so you show as away at once. Two seconds at most.
+        // The pretend friend goes when you do.
+        store.closeTestFriend()
         Task {
             await store.signOff(timeout: 2)
             NSApp.reply(toApplicationShouldTerminate: true)

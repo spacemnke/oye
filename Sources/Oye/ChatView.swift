@@ -63,12 +63,16 @@ struct ChatView: View {
                         .foregroundStyle(Theme.ink)
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(store.talkingTo == personID ? Theme.accent : store.isHere(person) ? Theme.here : Theme.muted.opacity(0.5))
+                            .fill(statusColour(person))
                             .frame(width: 8, height: 8)
-                        Text(store.talkingTo == personID ? "Listening" : store.isHere(person) ? "Here now" : "Away")
+                        Text(statusText(person))
                             .font(Theme.font(14))
                             .foregroundStyle(Theme.muted)
                     }
+                }
+                if showingThem {
+                    Spacer(minLength: 0)
+                    LivePill()
                 }
             } else {
                 Text("No longer in your menu bar")
@@ -77,6 +81,21 @@ struct ChatView: View {
             }
             Spacer(minLength: 0)
         }
+    }
+
+    /// Your screen is going out to this person right now.
+    private var showingThem: Bool { store.capture.recording == .screen && mine }
+
+    private func statusText(_ person: Person) -> String {
+        if showingThem { return store.watchedLive ? "Watching now" : store.isHere(person) ? "Here now" : "Away" }
+        if store.showFrom == personID { return "Showing their screen" }
+        if store.talkingTo == personID { return "Listening" }
+        return store.isHere(person) ? "Here now" : "Away"
+    }
+
+    private func statusColour(_ person: Person) -> Color {
+        if store.talkingTo == personID || store.showFrom == personID { return Theme.accent }
+        return store.isHere(person) ? Theme.here : Theme.muted.opacity(0.5)
     }
 
     /// The thread hugs its bubbles until it's taller than this, then scrolls.
@@ -185,7 +204,7 @@ struct ChatView: View {
             HStack(spacing: 8) {
                 round(.mic, label: "Record a voice note") { store.startRecording(.voice, for: personID) }
                 round(.camera, label: "Record a video message") { store.startRecording(.video, for: personID) }
-                round(.screen, label: "Record your screen") { store.startRecording(.screen, for: personID) }
+                round(.screen, label: "Show your screen") { store.startRecording(.screen, for: personID) }
                 round(.clip, label: "Send a file") { store.chooseFiles(for: personID) }
                 HoldToTalk(live: store.talkingTo == personID) { down in
                     if down { store.startTalking(to: personID) } else { store.stopTalking() }
@@ -196,8 +215,40 @@ struct ChatView: View {
         }
     }
 
+    /// Your screen is going out: who can see it, and the one thing to do, which is stop.
+    private var showing: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(store.watchedLive
+                 ? "\(firstName) can see your screen and hear you. When you stop, it's sent as a video."
+                 : "\(firstName) has been asked to watch. Either way, when you stop it's sent as a video.")
+                .font(Theme.font(14))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { store.stopRecording() } label: {
+                HStack(spacing: 8) {
+                    Icon(kind: .stop, size: 14)
+                    Text("Stop showing").font(Theme.font(16, .semibold))
+                }
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(Capsule().fill(Theme.ink))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     /// Recording: stop on the left, what's happening in the middle, throw it away on the right.
-    private func recording(_ kind: Capture.Kind) -> some View {
+    @ViewBuilder private func recording(_ kind: Capture.Kind) -> some View {
+        if kind == .screen {
+            showing
+        } else {
+            recordingBar(kind)
+        }
+    }
+
+    private func recordingBar(_ kind: Capture.Kind) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if kind == .video {
                 Group {
@@ -560,6 +611,22 @@ private struct Bubble: View {
             }
             .frame(width: 264, height: 165)
             .clipShape(shape)
+            .overlay(alignment: .bottomTrailing) {
+                // Kept for three days on the server; this keeps it for good.
+                if player == nil {
+                    Button { store.saveToDownloads(message) } label: {
+                        Text("Save")
+                            .font(Theme.font(12, .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 10)
+                            .frame(height: 26)
+                            .background(Capsule().fill(Color.white))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(8)
+                    .help("Save to Downloads. Otherwise it's kept for 3 days.")
+                }
+            }
         }
     }
 

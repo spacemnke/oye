@@ -30,6 +30,7 @@ struct HomeView: View {
                 invite
                 joining
                 anyone
+                if !Store.isFriendCopy, !Store.isDemo, Store.testAccounts == false { testFriend }
                 Toggle(isOn: $store.doNotDisturb) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Do not disturb")
@@ -173,6 +174,24 @@ struct HomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 pill("Invite someone", filled: true) { store.makeInvite() }
+            }
+        }
+    }
+
+    /// Trying both sides by yourself.
+    private var testFriend: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Try it by yourself")
+                .font(Theme.font(14, .semibold))
+                .foregroundStyle(Theme.ink)
+            Text("Opens a second Oye on this Mac as a pretend friend, already linked to you. Its icons appear in the menu bar marked \"Test friend\".")
+                .font(Theme.font(13))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if store.friendIsOpen {
+                pill("Close the test friend", filled: false) { store.closeTestFriend() }
+            } else {
+                pill("Open a test friend", filled: false) { store.openTestFriend() }
             }
         }
     }

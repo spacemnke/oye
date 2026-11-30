@@ -41,6 +41,27 @@ enum Avatar {
         return image
     }
 
+    /// While your screen is going out: an indigo pill with a stop square and the time. Click to stop.
+    static func stopPill(_ time: String) -> NSImage {
+        let text = time as NSString
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold),
+            .foregroundColor: NSColor.white
+        ]
+        let size = text.size(withAttributes: attributes)
+        let width = ceil(9 + 8 + 6 + size.width + 10)
+        let image = NSImage(size: NSSize(width: width, height: 20), flipped: false) { rect in
+            Theme.accentNS.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10).fill()
+            NSColor.white.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 9, y: 6, width: 8, height: 8), xRadius: 2, yRadius: 2).fill()
+            text.draw(at: NSPoint(x: 23, y: (20 - size.height) / 2), withAttributes: attributes)
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
     /// Oye's own menu bar icon: a ring with a dot beside it. A template, so macOS tints it.
     static func homeImage() -> NSImage {
         let image = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in

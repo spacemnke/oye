@@ -166,6 +166,34 @@ final class LiveCheck {
         await store.line.leave()
         _ = await waitMark("ben-line-closed", 40)
 
+        // Showing a screen, for real: record it, send it live, and let it go as a video at the end.
+        // Only where this machine lets Oye capture its screen.
+        store.notice = nil
+        store.startRecording(.screen, for: ben.id)
+        var began = Date()
+        while store.capture.recording != .screen, store.notice == nil, Date().timeIntervalSince(began) < 25 {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        if store.capture.recording == .screen {
+            pass("Ana starts showing her screen (a real screen recording)", Date().timeIntervalSince(began))
+            mark("ana-show", "live")
+            await check("Ana's screen goes out on the line", within: 40, { store.showingTo == ben.id && store.line.isConnected })
+            if await waitMark("ben-watching", 90) != nil {
+                await check("Ana's Mac sees that Ben is watching", within: 20, { store.watchedLive })
+            }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            mark("ana-show-stop")
+            began = Date()
+            store.stopRecording()
+            await check("When Ana stops, the recording is sent by itself", within: 120, alone: true, {
+                thread(ben.id).contains { $0.sender != ben.id && $0.kind == .screen } && store.capture.isIdle
+            })
+        } else {
+            skip("Ana starts showing her screen (a real screen recording)", store.notice ?? "this machine didn't let Oye capture the screen in 25 seconds")
+            mark("ana-show", "skipped")
+        }
+        _ = await waitMark("ben-show-done", 200)
+
         // The thread, open for real, so the screen can be captured.
         openChat(ben.id)
         mark("shot-now")
@@ -306,6 +334,31 @@ final class LiveCheck {
             })
         }
         mark("ben-line-closed")
+
+        // Ana shows her screen. Ben's Mac should offer it and let nothing in until he says so.
+        if await waitMark("ana-show", 120)?.text == "live" {
+            if await check("Ben's Mac is offered Ana's screen", within: 60, fast: 15, since: "ana-show", { store.showFrom == ana.id }) {
+                expect("Nothing of it plays before Ben chooses", !store.watching && store.line.theirScreen == nil, "something was already coming in")
+                let chose = Date()
+                store.watchNow()
+                if await check("Ben chooses Watch now and the picture arrives", within: 40, { store.line.theirScreen != nil }) {
+                    say("NOTE the picture took " + String(format: "%.1fs", Date().timeIntervalSince(chose)) + " to arrive after Watch now")
+                }
+                mark("ben-watching")
+                await check("Ben's Mac closes the show when Ana stops", within: 120, fast: 10, since: "ana-show-stop", { store.showFrom == nil })
+                func shown() -> Message? { thread(ana.id).first { $0.sender == ana.id && $0.kind == .screen } }
+                if await check("The recording arrives in Ben's thread", within: 150, { shown() != nil }), let video = shown() {
+                    if let file = await store.file(for: video) {
+                        await playable(file, video: true, step: "It plays on Ben's Mac")
+                    } else {
+                        fail("It plays on Ben's Mac", "couldn't download it")
+                    }
+                }
+            } else {
+                mark("ben-watching")
+            }
+        }
+        mark("ben-show-done")
 
         // Leave time for the screen to be captured with both of us in the menu bar.
         if await waitMark("shot-now", 30) != nil { try? await Task.sleep(nanoseconds: 8_000_000_000) }

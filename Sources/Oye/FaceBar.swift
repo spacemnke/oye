@@ -35,6 +35,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
         home.button?.target = self
         home.button?.action = #selector(homeClicked(_:))
         self.home = home
+        restHome()
         // A file dropped on Oye's own icon becomes a link for anyone.
         if let button = home.button {
             let catcher = DropCatcher(frame: button.bounds)
@@ -94,7 +95,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
             photo: { store.photo(for: $0) },
             here: { store.isHere($0) },
             unread: { store.unread(from: $0.id) > 0 },
-            live: { store.talkingTo == $0.id || store.hearing == $0.id }
+            live: { store.talkingTo == $0.id || store.hearing == $0.id || store.showFrom == $0.id || store.showingTo == $0.id }
         )
         let waiting = faces.people.filter { store.unread(from: $0.id) > 0 }.map(\.name)
         strip.button?.toolTip = waiting.isEmpty ? "Your people" : "New from " + waiting.joined(separator: ", ")
@@ -112,23 +113,66 @@ final class FaceBar: NSObject, NSWindowDelegate {
             if !screenRecording {
                 screenRecording = true
                 if panel != nil { close() }
-                home?.button?.image = Avatar.stopImage()
-                home?.button?.imagePosition = .imageLeading
+                home?.button?.title = ""
+                home?.button?.imagePosition = .imageOnly
                 home?.length = NSStatusItem.variableLength
-                home?.button?.toolTip = "Stop recording"
+                home?.button?.toolTip = "Stop showing your screen"
             }
-            home?.button?.title = " " + Labels.time(store.capture.elapsed(now: store.captureNow))
+            home?.button?.image = Avatar.stopPill(Labels.time(store.capture.elapsed(now: store.captureNow)))
         } else if screenRecording {
             screenRecording = false
-            home?.button?.image = Avatar.homeImage()
+            restHome()
+            // It's on its way to them: open the thread, where it shows as sending and then as a video.
+            if let id = store.capture.target, panel == nil {
+                DispatchQueue.main.async { [weak self] in self?.showChat(id) }
+            }
+        }
+    }
+
+    /// Oye's icon as it normally is. The pretend friend's copy says so beside it, to tell the two apart.
+    private func restHome() {
+        home?.button?.image = Avatar.homeImage()
+        if Store.isFriendCopy {
+            home?.button?.title = " Test friend"
+            home?.button?.imagePosition = .imageLeading
+            home?.length = NSStatusItem.variableLength
+            home?.button?.toolTip = "The test friend's Oye"
+        } else {
             home?.button?.title = ""
             home?.button?.imagePosition = .imageOnly
             home?.length = NSStatusItem.squareLength
             home?.button?.toolTip = "Oye"
-            if store.capture.reviewing == .screen, let id = store.capture.target, panel == nil {
-                DispatchQueue.main.async { [weak self] in self?.showChat(id) }
-            }
         }
+    }
+
+    // MARK: Someone showing their screen
+
+    private var pingTimer: Task<Void, Never>?
+    private var pingOpen = false
+
+    /// Drops the card that asks watch now or later, from under their face. It doesn't take the
+    /// keyboard from what you're doing, and goes away by itself; the ring on their face stays.
+    func showPing(_ id: UUID, stay: Bool = false) {
+        guard store.showFrom == id, !store.watching,
+              let button = strip?.button,
+              let slot = lineup(pinning: id).strip.frames.first(where: { $0.person.id == id }) else { return }
+        let view = PingView(store: store, personID: id) { [weak self] in self?.close() }
+        show(view, under: button, at: slot.rect.midX, quietly: true)
+        openPerson = id
+        pingOpen = true
+        refresh()
+        pingTimer?.cancel()
+        guard !stay else { return }
+        pingTimer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            guard let self, !Task.isCancelled, self.pingOpen else { return }
+            self.close()
+        }
+    }
+
+    /// The show ended, or you chose to watch: the card has done its job.
+    func closePing() {
+        if pingOpen { close() }
     }
 
     private func droppedOnHome(_ urls: [URL]) {
@@ -170,6 +214,17 @@ final class FaceBar: NSObject, NSWindowDelegate {
             return
         }
         guard let person = faces.person(at: x) else { return }
+        // They're showing their screen: their face is the way (back) in.
+        if store.showFrom == person.id {
+            if store.watching {
+                store.onWatch?(person.id)
+            } else if pingOpen, openPerson == person.id {
+                close()
+            } else {
+                showPing(person.id, stay: true)
+            }
+            return
+        }
         if panel != nil, openPerson == person.id {
             close()
         } else {
@@ -216,7 +271,7 @@ final class FaceBar: NSObject, NSWindowDelegate {
 
     // MARK: The panel
 
-    private func show<Content: View>(_ view: Content, under button: NSStatusBarButton, at x: CGFloat) {
+    private func show<Content: View>(_ view: Content, under button: NSStatusBarButton, at x: CGFloat, quietly: Bool = false) {
         close()
         guard let window = button.window else { return }
         let inWindow = button.convert(NSPoint(x: x, y: button.bounds.minY), to: nil)
@@ -232,6 +287,12 @@ final class FaceBar: NSObject, NSWindowDelegate {
         // The panel grows and shrinks with its thread; keep it hanging from the same point.
         sizeWatch = hosting.observe(\.preferredContentSize, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.place() }
+        }
+        if quietly {
+            // Arrived by itself while you're doing something else: show it, but leave the keyboard
+            // and your clicks where they are. It closes on its buttons or by itself.
+            panel.orderFrontRegardless()
+            return
         }
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
@@ -271,6 +332,8 @@ final class FaceBar: NSObject, NSWindowDelegate {
         self.panel = nil
         openPerson = nil
         moreOpen = false
+        pingOpen = false
+        pingTimer?.cancel()
         panel.delegate = nil
         panel.orderOut(nil)
         refresh()

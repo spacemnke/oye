@@ -47,6 +47,28 @@ final class Store: ObservableObject {
     var startingCapture = false
     var stoppingCapture = false
     var localFiles: [UUID: URL] = [:]
+    // Showing a screen (Show.swift).
+    /// Someone is showing you their screen right now.
+    @Published var showFrom: UUID?
+    /// When they started, as near as this Mac knows, for the timer.
+    @Published var showBegan: Date?
+    /// You chose Watch now.
+    @Published var watching = false
+    /// Bumped when their picture starts or stops arriving, so the window redraws.
+    @Published var showTick = 0
+    /// Who your screen is going out to live, while you record it.
+    @Published var showingTo: UUID?
+    /// They're watching it right now.
+    @Published var watchedLive = false
+    /// Someone started showing: the menu bar drops the card that asks watch now or later.
+    var onShowOffered: ((UUID) -> Void)?
+    /// You chose to watch: the window opens.
+    var onWatch: ((UUID) -> Void)?
+    /// It's over: the card and the window go away.
+    var onShowEnded: (() -> Void)?
+    /// The pretend friend's copy of Oye, when it's open (TestFriend.swift).
+    var friendCopy: Process?
+
     /// Nobody is signed in on this Mac yet (or only a test account from an earlier build).
     @Published var needsSignIn = false
     /// Apple's sign-in window is open.
@@ -76,6 +98,8 @@ final class Store: ObservableObject {
 
     init() {
         line.onAlone = { [weak self] in self?.lineWentQuiet() }
+        line.onChange = { [weak self] in self?.lineChanged() }
+        line.onWatched = { [weak self] in self?.watchedLive = true }
     }
     private var channel: RealtimeChannelV2?
     private var listeners: [Task<Void, Never>] = []
@@ -159,7 +183,9 @@ final class Store: ObservableObject {
     // MARK: Signing in
 
     /// The live check's two copies sign in as throwaway people; everyone else uses Apple.
-    static let testAccounts = ProcessInfo.processInfo.environment["OYE_LIVE"] != nil
+    static let testAccounts = ProcessInfo.processInfo.environment["OYE_LIVE"] != nil || isFriendCopy
+    /// This copy is the pretend friend someone opened to try both sides on one Mac.
+    static let isFriendCopy = ProcessInfo.processInfo.environment["OYE_FRIEND_OF"] != nil
     /// Where Apple's sign-in window hands back to Oye.
     private static let signedInLink = URL(string: "oye://signed-in")!
 
@@ -252,7 +278,8 @@ final class Store: ObservableObject {
             startHeartbeat()
             if let code = pendingInvite {
                 pendingInvite = nil
-                join(code)
+                // The pretend friend only needs linking the first time.
+                if !(Self.isFriendCopy && !people.isEmpty) { join(code) }
             }
         } catch {
             status = .offline(Self.describe(error))

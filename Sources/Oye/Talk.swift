@@ -17,6 +17,10 @@ final class TalkLine {
 
     /// The other person left, or the connection dropped.
     var onAlone: (() -> Void)?
+    /// What the other person is sending changed: a voice, a screen, or nothing now.
+    var onChange: (() -> Void)?
+    /// The other person started watching the screen you're showing.
+    var onWatched: (() -> Void)?
     private(set) var roomName: String?
     private var room: Room?
     private var delegate: TalkDelegate?
@@ -35,10 +39,14 @@ final class TalkLine {
         await leave()
         generation += 1
         let gen = generation
-        let delegate = TalkDelegate { [weak self] in
+        let delegate = TalkDelegate { [weak self] event in
             Task { @MainActor in
                 guard let self, self.generation == gen else { return }
-                self.onAlone?()
+                switch event {
+                case .alone: self.onAlone?()
+                case .changed: self.onChange?()
+                case .watched: self.onWatched?()
+                }
             }
         }
         let room = Room(delegate: delegate)
@@ -46,7 +54,11 @@ final class TalkLine {
         self.delegate = delegate
         roomName = pass.room
         do {
-            try await room.connect(url: pass.url, token: pass.token)
+            // Nothing plays by itself: a voice is let in at once (hold to talk), a screen only when
+            // you choose to watch. `sync` decides.
+            try await room.connect(url: pass.url, token: pass.token, connectOptions: ConnectOptions(autoSubscribe: false))
+            // Whatever they were already sending when you joined.
+            onChange?()
         } catch {
             if generation == gen {
                 self.room = nil
@@ -64,6 +76,50 @@ final class TalkLine {
         Task { _ = try? await room.localParticipant.setMicrophone(enabled: on) }
     }
 
+    // MARK: Showing a screen
+
+    private var theirTracks: [RemoteTrackPublication] {
+        guard let room else { return [] }
+        return room.remoteParticipants.values.flatMap { $0.trackPublications.values.compactMap { $0 as? RemoteTrackPublication } }
+    }
+
+    /// The other person is showing their screen on this line.
+    var offersScreen: Bool { theirTracks.contains { $0.source == .screenShareVideo } }
+
+    /// Their screen's picture, once you're watching and it has started to arrive.
+    var theirScreen: VideoTrack? {
+        theirTracks.first { $0.source == .screenShareVideo && $0.isSubscribed }?.track as? VideoTrack
+    }
+
+    /// Lets in what should be heard and seen. A voice alone is hold to talk: it plays. A screen
+    /// (and the voice that goes with it) only comes in while you're watching.
+    func sync(watching: Bool) async {
+        let tracks = theirTracks
+        let showing = tracks.contains { $0.source == .screenShareVideo }
+        for track in tracks {
+            let want = showing ? watching : track.kind == .audio
+            if track.isSubscribed != want { try? await track.set(subscribed: want) }
+        }
+    }
+
+    /// Puts your main screen and your voice on the line. The screen goes first, so the other end
+    /// knows this is a screen to be offered, not a voice to be played.
+    func startShowing(withVoice: Bool) async throws {
+        guard let room else { return }
+        let source = try await MacOSScreenCapturer.mainDisplaySource()
+        // Sharp enough to read text; fifteen frames a second is plenty for a screen.
+        let options = ScreenShareCaptureOptions(dimensions: Dimensions(width: 2560, height: 1440), fps: 15, showCursor: true)
+        let track = await LocalVideoTrack.createMacOSScreenShareTrack(source: source, options: options)
+        try await room.localParticipant.publish(videoTrack: track)
+        if withVoice { _ = try? await room.localParticipant.setMicrophone(enabled: true) }
+    }
+
+    /// Takes your screen and voice off the line.
+    func stopShowing() async {
+        guard let room else { return }
+        await room.localParticipant.unpublishAll()
+    }
+
     func leave() async {
         guard let room else { return }
         generation += 1
@@ -74,20 +130,22 @@ final class TalkLine {
     }
 }
 
-/// Hears from LiveKit on its own threads and passes on the one thing Oye needs to know.
+/// Hears from LiveKit on its own threads and passes on the few things Oye needs to know.
 private final class TalkDelegate: NSObject, RoomDelegate, @unchecked Sendable {
-    private let alone: @Sendable () -> Void
+    enum Event: Sendable { case alone, changed, watched }
+    private let tell: @Sendable (Event) -> Void
 
-    init(_ alone: @escaping @Sendable () -> Void) {
-        self.alone = alone
+    init(_ tell: @escaping @Sendable (Event) -> Void) {
+        self.tell = tell
     }
 
-    func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
-        alone()
-    }
-
-    func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
-        alone()
+    func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) { tell(.alone) }
+    func room(_ room: Room, didDisconnectWithError error: LiveKitError?) { tell(.alone) }
+    func room(_ room: Room, participant: RemoteParticipant, didPublishTrack publication: RemoteTrackPublication) { tell(.changed) }
+    func room(_ room: Room, participant: RemoteParticipant, didUnpublishTrack publication: RemoteTrackPublication) { tell(.changed) }
+    func room(_ room: Room, participant: RemoteParticipant, didSubscribeTrack publication: RemoteTrackPublication) { tell(.changed) }
+    func room(_ room: Room, participant: LocalParticipant, remoteDidSubscribeTrack publication: LocalTrackPublication) {
+        if publication.source == .screenShareVideo { tell(.watched) }
     }
 }
 
@@ -158,17 +216,21 @@ extension Store {
 
     /// The other person left the line.
     func lineWentQuiet() {
-        guard talkingTo == nil else { return }
+        // If they were watching your screen, they've stopped; you carry on recording.
+        watchedLive = false
+        guard talkingTo == nil, showingTo == nil else { return }
         talkIdle?.cancel()
         hearing = nil
+        endShow()
         Task { await line.leave() }
     }
 
-    private func hangUpSoon() {
+    func hangUpSoon() {
         talkIdle?.cancel()
         talkIdle = Task { [weak self] in
             try? await Task.sleep(nanoseconds: Self.lingers)
-            guard let self, !Task.isCancelled, self.talkingTo == nil else { return }
+            // A screen being shown, either way, keeps the line open for as long as it lasts.
+            guard let self, !Task.isCancelled, self.talkingTo == nil, self.showFrom == nil, self.showingTo == nil else { return }
             self.hearing = nil
             await self.line.leave()
         }
